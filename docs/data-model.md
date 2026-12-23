@@ -87,68 +87,81 @@ request. It becomes `CONFIRMED` when the payment is approved and `CANCELLED` whe
 
 ## Decisions
 
-### A transaction is both the order and the payment
+### Transactions
 
-The checkout sells one product at a time, so an order never has more than one line or more than
-one payment. A cart would need a table of items, and retrying a payment would need a table of
-payment attempts.
+I thought about splitting this into orders and payments. The checkout sells one product at a
+time, so an order would always have one line and one payment, and I kept both in `transactions`.
+The buyer can still choose how many units they want, which is why there's a `quantity`.
 
-### Stock lives in the product
+With a cart I'd add an items table, and to let someone retry a failed payment I'd add a table for
+the attempts.
 
-There is a single warehouse, so a separate inventory table would only add a join.
+### Stock
 
-### Units are held while the payment is pending
+Stock is a column in `products`. A separate inventory table makes sense with several warehouses,
+and here there's only one.
 
-Creating a transaction takes its units out of `stock` right away, like a cinema seat that is held
-while you pay. If the payment is approved, they are sold. If it fails, they go back to `stock`.
-Nobody is charged for a product that ran out in the meantime.
+I take the units out of stock when the transaction is created, while it's still `PENDING`. It
+works like a cinema seat: it's held for you while you pay. If the payment is approved there's
+nothing else to do, and if it fails the units go back. Taking them only after the approval would
+be simpler, but two people could pay for the last unit.
 
-- **Taking units:** a conditional update subtracts them only when enough are left, in the same
-  database transaction that inserts the `PENDING` row. The check on `stock` is the last line of
-  defense against overselling.
-- **Giving them back:** it happens in the same database transaction that moves the row out of
-  `PENDING`. That move can happen only once, so a repeated notification from the payment gateway
-  can't return the units twice.
-- **No lock during the payment:** locking the product row until the gateway answers would keep a
-  database connection busy for seconds and make every other buyer of that product wait. The
-  conditional update locks the row only for an instant.
+The update subtracts the units only if there are enough left, and it runs in the same database
+transaction that creates the row. Returning them works the same way, together with the change of
+status. A transaction leaves `PENDING` only once, so a repeated notification can't return the
+units twice.
 
-The cost is that a payment that never finishes keeps its units held until the API checks it again.
+I also considered locking the product row, but the lock would have to last until the payment
+gateway answers, and everyone else buying that product would be stuck waiting.
 
-### Money is stored in cents, as integers
+The downside is that a payment that never finishes keeps its units held until the API checks it
+again. The next step would be to make those holds expire.
 
-Floating-point numbers can't represent every amount exactly. The columns are `bigint` because
-`integer` stops at about 21 million pesos.
+### Money
 
-### Amounts are copied into the transaction
+Amounts are integers in cents, to avoid rounding errors. I used `bigint` because `integer` stops
+at about 21 million pesos, and a few units of an expensive product can go over that.
 
-The unit price and both fees are saved as they were at the time of purchase, so later price
-changes don't alter past sales. The server calculates them and never accepts an amount from the
-client. A check keeps the total equal to `unit price × quantity + base fee + delivery fee`.
+The unit price and both fees are copied into the transaction, so changing a price later doesn't
+change past sales. The API calculates them. The client only shows them, because otherwise anyone
+could edit the request and pay less.
 
-### Card data is never stored
+The database also checks that the total is `unit price × quantity + base fee + delivery fee`.
 
-The browser exchanges the card for a token directly with the payment gateway. Only the brand and
-the last four digits reach the database, to show them in the result.
+### Card data
 
-### Paying twice by accident is not possible
+The card never goes through the API. The browser sends it to the payment gateway and gets a token
+back, and that token is what the API uses to charge. I only store the brand and the last four
+digits, to show something like "Visa ending in 4242" in the result.
 
-The client sends an `idempotency_key` with each payment attempt. If the same key arrives again,
-the API returns the existing transaction instead of creating another one. `reference` identifies
-the purchase in the payment gateway, which also rejects repeated values.
+### Duplicate payments
 
-### Customers are identified by email
+Every payment attempt comes with an `idempotency_key`. If the same key arrives twice, for example
+because of a double click, the API returns the transaction it already has.
 
-There are no accounts, so a returning customer is matched by email. Because anyone can type
-someone else's address, the API never sends stored customer data back to the client.
+`reference` is a different thing: it's how the payment gateway knows the purchase, and it's also
+unique on their side.
 
-### Identifiers are UUIDv7
+### Customers
 
-They can't be guessed by counting, unlike sequential numbers, and they still sort by creation
-time, which keeps indexes compact.
+There's no login, so I use the email to know if a customer already exists. Since anyone can type
+someone else's email, the API never returns the data it has saved for a customer.
 
-### Foreign keys are indexed and protected
+### Deliveries
 
-PostgreSQL doesn't index foreign keys on its own, so `customer_id` and `product_id` have their
-own indexes. Customers and products with transactions can't be deleted; a product is hidden with
-`is_active` instead.
+The address belongs to the delivery and not to the customer, because the same person can send
+things to different places.
+
+I considered storing the customer here too, with a composite foreign key to the transaction. It
+would repeat something the transaction already knows, so `transaction_id` is enough.
+
+### Keys and indexes
+
+IDs are UUIDv7. They can't be guessed like a sequential number, and they still sort by creation
+time.
+
+`customer_id` and `product_id` are indexed, but not unique together, since a customer can buy the
+same product more than once.
+
+Customers and products with transactions can't be deleted. To stop selling a product, I set
+`is_active` to false.
