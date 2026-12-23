@@ -21,3 +21,6 @@ export const productsTable = pgTable(
     check("products_stock_not_negative", sql`${table.stock} >= 0`),
   ],
 );
+
+export type ProductRow = typeof productsTable.$inferSelect;
+export type NewProductRow = typeof productsTable.$inferInsert;
