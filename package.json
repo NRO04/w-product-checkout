@@ -20,7 +20,8 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "oxfmt": "^0.84.0",
-    "oxlint": "^1.99.0"
+    "oxlint": "^1.99.0",
+    "typescript": "catalog:"
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
