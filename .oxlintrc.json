@@ -12,7 +12,9 @@
     {
       "files": ["apps/web/**"],
       "plugins": ["typescript", "unicorn", "oxc", "import", "react", "jsx-a11y"],
-      "env": { "browser": true },
+      "env": {
+        "browser": true
+      },
       "rules": {
         "react/rules-of-hooks": "error",
         "react/exhaustive-deps": "error"
@@ -20,7 +22,15 @@
     },
     {
       "files": ["apps/api/**", "infra/**"],
-      "env": { "node": true }
+      "env": {
+        "node": true
+      }
     }
-  ]
+  ],
+  "options": {
+    "typeAware": true
+  },
+  "rules": {
+    "typescript/no-floating-promises": "error"
+  }
 }
