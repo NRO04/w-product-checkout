@@ -7,7 +7,7 @@ const config: Config = {
   transform: {
     "^.+\\.(t|j)s$": "ts-jest",
   },
-  collectCoverageFrom: ["src/**/*.ts"],
+  collectCoverageFrom: ["src/**/*.ts", "!src/**/__tests__/**"],
   coverageDirectory: "./coverage",
   testEnvironment: "node",
 };
