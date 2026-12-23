@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+out/
+*.tsbuildinfo
+.vite/
+
+# CDK (cdk.context.json is versioned on purpose: it pins AWS lookups)
+cdk.out/
+.cdk.staging/
+
+# Testing & coverage
+coverage/
+*.lcov
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# AWS credentials (safety net)
+.aws/
+
+# IDE & editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+logs/
+*.log
+
+# Temporary & cache
+*.tmp
+*.temp
+.cache/
+
+# OS
+.DS_Store
+Thumbs.db
