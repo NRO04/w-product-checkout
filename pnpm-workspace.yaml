@@ -1,3 +1,11 @@
 packages:
   - "apps/*"
   - "infra"
+
+catalog:
+  typescript: 7.1.2
+
+catalogs:
+  # The Nest CLI needs the TypeScript 6 compiler API; it refuses to run on 7.
+  nest:
+    typescript: 6.0.3
