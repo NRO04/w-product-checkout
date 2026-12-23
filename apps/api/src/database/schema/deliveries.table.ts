@@ -22,3 +22,6 @@ export const deliveriesTable = pgTable("deliveries", {
   notes: text(),
   ...timestamps,
 });
+
+export type DeliveryRow = typeof deliveriesTable.$inferSelect;
+export type NewDeliveryRow = typeof deliveriesTable.$inferInsert;

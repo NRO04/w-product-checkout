@@ -56,3 +56,6 @@ export const transactionsTable = pgTable(
     check("transactions_card_last_four_digits", sql`${table.cardLastFour} ~ '^[0-9]{4}$'`),
   ],
 );
+
+export type TransactionRow = typeof transactionsTable.$inferSelect;
+export type NewTransactionRow = typeof transactionsTable.$inferInsert;

@@ -15,3 +15,6 @@ export const customersTable = pgTable(
   },
   (table) => [check("customers_email_lowercase", sql`${table.email} = lower(${table.email})`)],
 );
+
+export type CustomerRow = typeof customersTable.$inferSelect;
+export type NewCustomerRow = typeof customersTable.$inferInsert;
