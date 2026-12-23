@@ -95,10 +95,25 @@ payment attempts.
 
 ### Stock lives in the product
 
-There is a single warehouse, so a separate inventory table would only add a join. Stock is taken
-with a conditional update that succeeds only when enough units are left, in the same database
-transaction that approves the payment. The check on `stock` is the last line of defense against
-overselling.
+There is a single warehouse, so a separate inventory table would only add a join.
+
+### Units are held while the payment is pending
+
+Creating a transaction takes its units out of `stock` right away, like a cinema seat that is held
+while you pay. If the payment is approved, they are sold. If it fails, they go back to `stock`.
+Nobody is charged for a product that ran out in the meantime.
+
+- **Taking units:** a conditional update subtracts them only when enough are left, in the same
+  database transaction that inserts the `PENDING` row. The check on `stock` is the last line of
+  defense against overselling.
+- **Giving them back:** it happens in the same database transaction that moves the row out of
+  `PENDING`. That move can happen only once, so a repeated notification from the payment gateway
+  can't return the units twice.
+- **No lock during the payment:** locking the product row until the gateway answers would keep a
+  database connection busy for seconds and make every other buyer of that product wait. The
+  conditional update locks the row only for an instant.
+
+The cost is that a payment that never finishes keeps its units held until the API checks it again.
 
 ### Money is stored in cents, as integers
 
