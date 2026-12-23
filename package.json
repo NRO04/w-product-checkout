@@ -8,14 +8,24 @@
   "author": "",
   "main": "index.js",
   "scripts": {
+    "prepare": "husky",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check"
   },
   "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0"
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
+      "oxlint --fix --no-error-on-unmatched-pattern",
+      "oxfmt --no-error-on-unmatched-pattern"
+    ],
+    "*.{json,jsonc,css,scss,html,md,yml,yaml}": "oxfmt --no-error-on-unmatched-pattern"
   },
   "packageManager": "pnpm@10.32.1"
 }
