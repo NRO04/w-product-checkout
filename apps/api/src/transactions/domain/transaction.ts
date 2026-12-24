@@ -1,0 +1,100 @@
+import { err, ok, type Result } from "../../shared/result";
+import { TransactionAlreadyFinalizedError } from "./transaction-already-finalized.error";
+
+export type FinalTransactionStatus = "APPROVED" | "DECLINED" | "VOIDED" | "ERROR";
+export type TransactionStatus = "PENDING" | FinalTransactionStatus;
+
+/** Copied from the checkout summary, so later price changes don't affect past sales. */
+export interface TransactionAmounts {
+  currency: string;
+  unitPriceInCents: number;
+  baseFeeInCents: number;
+  deliveryFeeInCents: number;
+  totalInCents: number;
+}
+
+/** What's safe to keep about the card. The number never reaches the API. */
+export interface TransactionCard {
+  brand: string;
+  lastFour: string;
+  installments: number;
+}
+
+export interface TransactionProps {
+  id: string;
+  /** How the payment gateway knows this purchase. */
+  reference: string;
+  productId: string;
+  quantity: number;
+  amounts: TransactionAmounts;
+  card: TransactionCard;
+  status: TransactionStatus;
+  statusReason: string | null;
+  /** `null` until the payment gateway accepts the charge. */
+  gatewayTransactionId: string | null;
+  /** `null` while it's pending. */
+  finalizedAt: Date | null;
+}
+
+export interface PaymentOutcome {
+  status: FinalTransactionStatus;
+  reason: string | null;
+  finalizedAt: Date;
+}
+
+export class Transaction {
+  readonly id: string;
+  readonly reference: string;
+  readonly productId: string;
+  readonly quantity: number;
+  readonly amounts: Readonly<TransactionAmounts>;
+  readonly card: Readonly<TransactionCard>;
+  readonly status: TransactionStatus;
+  readonly statusReason: string | null;
+  readonly gatewayTransactionId: string | null;
+  readonly finalizedAt: Date | null;
+
+  constructor(props: TransactionProps) {
+    this.id = props.id;
+    this.reference = props.reference;
+    this.productId = props.productId;
+    this.quantity = props.quantity;
+    this.amounts = props.amounts;
+    this.card = props.card;
+    this.status = props.status;
+    this.statusReason = props.statusReason;
+    this.gatewayTransactionId = props.gatewayTransactionId;
+    this.finalizedAt = props.finalizedAt;
+  }
+
+  isPending(): boolean {
+    return this.status === "PENDING";
+  }
+
+  /** The units are held while it's pending, and go back to the stock if the payment fails. */
+  shouldReturnStock(): boolean {
+    return !this.isPending() && this.status !== "APPROVED";
+  }
+
+  /** A transaction leaves `PENDING` only once. */
+  finalize(outcome: PaymentOutcome): Result<Transaction, TransactionAlreadyFinalizedError> {
+    if (!this.isPending()) {
+      return err(new TransactionAlreadyFinalizedError(this.id));
+    }
+
+    return ok(
+      new Transaction({
+        id: this.id,
+        reference: this.reference,
+        productId: this.productId,
+        quantity: this.quantity,
+        amounts: this.amounts,
+        card: this.card,
+        gatewayTransactionId: this.gatewayTransactionId,
+        status: outcome.status,
+        statusReason: outcome.reason,
+        finalizedAt: outcome.finalizedAt,
+      }),
+    );
+  }
+}
