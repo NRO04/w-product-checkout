@@ -42,8 +42,8 @@ describe("ProductController", () => {
     execute.mockResolvedValue({ items: [buildProduct()], total: 1 });
 
     await request(app.getHttpServer())
-      .get("/products")
-      .expect(200, { items: [expected], total: 1 });
+      .get("/products?limit=5")
+      .expect(200, { items: [expected], pagination: { total: 1, limit: 5, offset: 0 } });
   });
 
   it("uses the default page", async () => {
