@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, gte, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { productsTable } from "../../../database/schema";
 import { Product } from "../../domain/product";
@@ -33,5 +33,23 @@ export class DrizzleProductRepository implements ProductRepository {
   async findById(id: string): Promise<Product | null> {
     const [row] = await this.db.select().from(productsTable).where(eq(productsTable.id, id));
     return row ? toProduct(row) : null;
+  }
+
+  async takeStock(id: string, quantity: number): Promise<boolean> {
+    // The check and the change are one query, so two buyers can't take the same unit.
+    const taken = await this.db
+      .update(productsTable)
+      .set({ stock: sql`${productsTable.stock} - ${quantity}` })
+      .where(and(eq(productsTable.id, id), gte(productsTable.stock, quantity)))
+      .returning({ id: productsTable.id });
+
+    return taken.length > 0;
+  }
+
+  async returnStock(id: string, quantity: number): Promise<void> {
+    await this.db
+      .update(productsTable)
+      .set({ stock: sql`${productsTable.stock} + ${quantity}` })
+      .where(eq(productsTable.id, id));
   }
 }

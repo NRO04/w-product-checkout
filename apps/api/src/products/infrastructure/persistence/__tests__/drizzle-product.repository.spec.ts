@@ -74,4 +74,22 @@ describe("DrizzleProductRepository", () => {
   it("returns null when the product doesn't exist", async () => {
     await expect(repository.findById("0199c0de-0000-7000-8000-000000000001")).resolves.toBeNull();
   });
+
+  it("takes the units only when there are enough, and can return them", async () => {
+    const [saved] = await db
+      .insert(productsTable)
+      .values(row("a", { stock: 5 }))
+      .returning();
+    const { id } = saved!;
+    const getStock = async () => (await repository.findById(id))?.stock;
+
+    await expect(repository.takeStock(id, 6)).resolves.toBe(false);
+    await expect(getStock()).resolves.toBe(5);
+
+    await expect(repository.takeStock(id, 5)).resolves.toBe(true);
+    await expect(getStock()).resolves.toBe(0);
+
+    await repository.returnStock(id, 2);
+    await expect(getStock()).resolves.toBe(2);
+  });
 });

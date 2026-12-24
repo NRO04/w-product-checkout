@@ -18,4 +18,7 @@ export interface ProductRepository {
   findAll(params: FindProductsParams): Promise<ProductsPage>;
   /** Returns the product even if it's inactive, or `null` if it doesn't exist. */
   findById(id: string): Promise<Product | null>;
+  /** Returns `false`, and takes nothing, when there aren't enough units. */
+  takeStock(id: string, quantity: number): Promise<boolean>;
+  returnStock(id: string, quantity: number): Promise<void>;
 }

@@ -8,7 +8,12 @@ import { GetCheckoutSummaryUseCase } from "../get-checkout-summary.use-case";
 describe("GetCheckoutSummaryUseCase", () => {
   const findById = jest.fn();
   const useCase = new GetCheckoutSummaryUseCase(
-    new GetProductUseCase({ findAll: jest.fn(), findById }),
+    new GetProductUseCase({
+      findAll: jest.fn(),
+      findById,
+      takeStock: jest.fn(),
+      returnStock: jest.fn(),
+    }),
     { baseFeeInCents: 300_000, deliveryFeeInCents: 990_000 },
   );
 
