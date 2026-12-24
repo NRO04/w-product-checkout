@@ -6,7 +6,7 @@ export const buildProduct = (overrides: Partial<ProductProps> = {}): Product =>
     sku: "HEADPHONES-BLACK",
     name: "Headphones",
     description: "Wireless headphones",
-    imageUrl: "https://images.example.com/headphones.webp",
+    imageUrls: ["/products/headphones-1.webp", "/products/headphones-2.webp"],
     priceInCents: 25_000_000,
     currency: "COP",
     stock: 10,

@@ -3,7 +3,8 @@ export interface ProductProps {
   sku: string;
   name: string;
   description: string;
-  imageUrl: string;
+  /** The first one is the cover. */
+  imageUrls: readonly string[];
   priceInCents: number;
   currency: string;
   stock: number;
@@ -15,7 +16,7 @@ export class Product {
   readonly sku: string;
   readonly name: string;
   readonly description: string;
-  readonly imageUrl: string;
+  readonly imageUrls: readonly string[];
   readonly priceInCents: number;
   readonly currency: string;
   readonly stock: number;
@@ -26,7 +27,7 @@ export class Product {
     this.sku = props.sku;
     this.name = props.name;
     this.description = props.description;
-    this.imageUrl = props.imageUrl;
+    this.imageUrls = props.imageUrls;
     this.priceInCents = props.priceInCents;
     this.currency = props.currency;
     this.stock = props.stock;

@@ -6,7 +6,7 @@ export interface ProductResponseDto {
   sku: string;
   name: string;
   description: string;
-  imageUrl: string;
+  imageUrls: readonly string[];
   priceInCents: number;
   currency: string;
   stock: number;
@@ -23,7 +23,7 @@ export function toProductResponse(product: Product): ProductResponseDto {
     sku: product.sku,
     name: product.name,
     description: product.description,
-    imageUrl: product.imageUrl,
+    imageUrls: product.imageUrls,
     priceInCents: product.priceInCents,
     currency: product.currency,
     stock: product.stock,

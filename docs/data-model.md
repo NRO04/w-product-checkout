@@ -14,7 +14,7 @@ erDiagram
         text sku UK
         text name
         text description
-        text image_url
+        text[] image_urls "the first one is the cover"
         bigint price_in_cents "greater than 0"
         char(3) currency "COP by default"
         integer stock "never below 0"

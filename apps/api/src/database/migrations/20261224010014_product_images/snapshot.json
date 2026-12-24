@@ -1,0 +1,72 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "54ee19d7-f0a1-43c6-bfa7-e8fb90577a43",
+  "prevIds": ["c0315e98-59eb-45e2-97a1-963ea20af123"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "products", "image_urls"],
+      "writes": [
+        "s|col|public.products.image_urls",
+        "n|col|public.products.image_urls",
+        "e|col|public.products.image_urls"
+      ],
+      "reads": ["n|tbl|public.products", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "products", "image_url"],
+      "writes": [
+        "s|col|public.products.image_url",
+        "n|col|public.products.image_url",
+        "e|col|public.products.image_url"
+      ],
+      "reads": ["n|tbl|public.products", "n|sch|public"]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "products"],
+      "writes": [
+        "s|ck|public.products.products_image_urls_not_empty",
+        "n|ck|public.products.products_image_urls_not_empty",
+        "e|ck|public.products.products_image_urls_not_empty",
+        "n|con|public.products.products_image_urls_not_empty"
+      ],
+      "reads": ["n|tbl|public.products", "n|sch|public", "n|col|public.products.image_urls"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "image_urls",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_image_urls_not_empty",
+        "value": "cardinality(\"image_urls\") > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"products\",\"image_url\"]"
+    }
+  ]
+}
