@@ -5,22 +5,23 @@ import type { TransactionProps } from "../../domain/transaction";
 import { TransactionNotFoundError } from "../../domain/transaction-not-found.error";
 import { FinalizeTransactionUseCase } from "../finalize-transaction.use-case";
 import { GetTransactionUseCase } from "../get-transaction.use-case";
-import { InMemoryTransactionRepository } from "./in-memory-transaction.repository";
+import { InMemoryUnitOfWork } from "./in-memory-unit-of-work";
 
 describe("GetTransactionUseCase", () => {
   const findPayment = jest.fn<ReturnType<PaymentGateway["findPayment"]>, [string]>();
 
   const setUp = (props: Partial<TransactionProps> = {}) => {
     const transaction = buildTransaction({ quantity: 2, ...props });
-    const repository = new InMemoryTransactionRepository(8);
+    const unitOfWork = new InMemoryUnitOfWork(8);
+    const repository = unitOfWork.transactions;
     repository.saved.push({ transaction, idempotencyKey: "key" });
     const useCase = new GetTransactionUseCase(
       repository,
       { charge: jest.fn(), findPayment },
-      new FinalizeTransactionUseCase(repository),
+      new FinalizeTransactionUseCase(repository, unitOfWork),
     );
 
-    return { transaction, repository, useCase };
+    return { transaction, repository, unitOfWork, useCase };
   };
 
   beforeEach(() => {
@@ -39,7 +40,7 @@ describe("GetTransactionUseCase", () => {
     { status: "APPROVED", stock: 8 },
     { status: "DECLINED", stock: 10 },
   ] as const)("saves the result when the payment is $status", async ({ status, stock }) => {
-    const { transaction, repository, useCase } = setUp();
+    const { transaction, repository, unitOfWork, useCase } = setUp();
     findPayment.mockResolvedValue(ok({ id: "gateway-1", status, reason: null }));
 
     const result = await useCase.execute(transaction.id);
@@ -47,16 +48,16 @@ describe("GetTransactionUseCase", () => {
     expect(findPayment).toHaveBeenCalledWith("gateway-1");
     expect(result).toMatchObject({ ok: true, value: { status } });
     await expect(repository.findById(transaction.id)).resolves.toMatchObject({ status });
-    expect(repository.stock).toBe(stock);
+    expect(unitOfWork.stock).toBe(stock);
   });
 
   it("returns the stock once when two requests get the result at the same time", async () => {
-    const { transaction, repository, useCase } = setUp();
+    const { transaction, unitOfWork, useCase } = setUp();
     findPayment.mockResolvedValue(ok({ id: "gateway-1", status: "DECLINED", reason: null }));
 
     await Promise.all([useCase.execute(transaction.id), useCase.execute(transaction.id)]);
 
-    expect(repository.stock).toBe(10);
+    expect(unitOfWork.stock).toBe(10);
   });
 
   it.each([

@@ -5,7 +5,8 @@ import {
   GetCheckoutSummaryUseCase,
 } from "../../checkout/application/get-checkout-summary.use-case";
 import type { CheckoutSummary } from "../../checkout/domain/checkout-summary";
-import { ok, type Result } from "../../shared/result";
+import { InsufficientStockError } from "../../checkout/domain/insufficient-stock.error";
+import { err, ok, type Result } from "../../shared/result";
 import type { Customer } from "../domain/customer";
 import type { Delivery } from "../domain/delivery";
 import type { PaymentAcceptance, PaymentGateway } from "../domain/payment-gateway";
@@ -18,6 +19,8 @@ import type {
 } from "../domain/transaction.repository";
 import { TRANSACTION_REPOSITORY } from "../domain/transaction.repository";
 import { FinalizeTransactionUseCase } from "./finalize-transaction.use-case";
+import type { UnitOfWork } from "./unit-of-work";
+import { UNIT_OF_WORK } from "./unit-of-work";
 
 export interface CreateTransactionInput {
   idempotencyKey: string;
@@ -39,6 +42,7 @@ export class CreateTransactionUseCase {
   constructor(
     private readonly getCheckoutSummary: GetCheckoutSummaryUseCase,
     @Inject(TRANSACTION_REPOSITORY) private readonly transactions: TransactionRepository,
+    @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: PaymentGateway,
     private readonly finalizeTransaction: FinalizeTransactionUseCase,
   ) {}
@@ -55,20 +59,40 @@ export class CreateTransactionUseCase {
     }
 
     const summary = await this.getCheckoutSummary.execute(input);
-    const newTransaction = summary.map((value) => toNewTransaction(input, value));
 
-    if (!newTransaction.ok) {
-      return newTransaction;
+    if (!summary.ok) {
+      return summary;
     }
 
-    // It's saved before charging, so a payment can never exist without a record of it.
-    const created = await this.transactions.create(newTransaction.value);
+    // It's saved before charging, so a payment can never exist without a record of it. The charge
+    // stays out of the unit of work: a slow gateway would keep the product locked, and undoing
+    // the changes wouldn't undo the payment.
+    const created = await this.save(input, summary.value);
 
     if (!created.ok || !created.value.isNew) {
       return created;
     }
 
     return ok({ transaction: await this.charge(created.value.transaction, input), isNew: true });
+  }
+
+  private save(
+    input: CreateTransactionInput,
+    summary: CheckoutSummary,
+  ): Promise<Result<CreatedTransaction, InsufficientStockError>> {
+    const { productId, quantity } = summary;
+
+    return this.unitOfWork.run(async ({ customers, transactions, products }) => {
+      const customerId = await customers.findOrCreate(input.customer);
+      const created = await transactions.create(toNewTransaction(input, summary, customerId));
+
+      // The stock goes last, so other buyers of the same product wait as little as possible.
+      if (created.isNew && !(await products.takeStock(productId, quantity))) {
+        return err(new InsufficientStockError(productId));
+      }
+
+      return ok(created);
+    });
   }
 
   private async charge(
@@ -106,8 +130,9 @@ export class CreateTransactionUseCase {
 }
 
 function toNewTransaction(
-  { idempotencyKey, customer, delivery, payment }: CreateTransactionInput,
+  { idempotencyKey, delivery, payment }: CreateTransactionInput,
   summary: CheckoutSummary,
+  customerId: string,
 ): NewTransaction {
   return {
     idempotencyKey,
@@ -126,7 +151,7 @@ function toNewTransaction(
       lastFour: payment.cardLastFour,
       installments: payment.installments,
     },
-    customer,
+    customerId,
     delivery,
   };
 }
