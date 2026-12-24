@@ -11,6 +11,7 @@ import { CheckoutController } from "./infrastructure/http/checkout.controller";
     GetCheckoutSummaryUseCase,
     { provide: CHECKOUT_FEES, useExisting: checkoutConfig.KEY },
   ],
+  exports: [GetCheckoutSummaryUseCase],
   controllers: [CheckoutController],
 })
 export class CheckoutModule {}
