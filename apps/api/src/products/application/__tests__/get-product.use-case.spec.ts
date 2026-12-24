@@ -1,3 +1,4 @@
+import { err, ok } from "../../../shared/result";
 import { ProductNotFoundError } from "../../domain/product-not-found.error";
 import type { ProductRepository } from "../../domain/product.repository";
 import { GetProductUseCase } from "../get-product.use-case";
@@ -15,7 +16,7 @@ describe("GetProductUseCase", () => {
     const product = buildProduct();
     findById.mockResolvedValue(product);
 
-    await expect(useCase.execute(product.id)).resolves.toBe(product);
+    await expect(useCase.execute(product.id)).resolves.toEqual(ok(product));
     expect(findById).toHaveBeenCalledWith(product.id);
   });
 
@@ -23,14 +24,14 @@ describe("GetProductUseCase", () => {
     const product = buildProduct({ stock: 0 });
     findById.mockResolvedValue(product);
 
-    await expect(useCase.execute(product.id)).resolves.toBe(product);
+    await expect(useCase.execute(product.id)).resolves.toEqual(ok(product));
   });
 
   it("fails when the product doesn't exist", async () => {
     findById.mockResolvedValue(null);
 
-    await expect(useCase.execute("missing-id")).rejects.toThrow(
-      new ProductNotFoundError("missing-id"),
+    await expect(useCase.execute("missing-id")).resolves.toEqual(
+      err(new ProductNotFoundError("missing-id")),
     );
   });
 
@@ -38,6 +39,8 @@ describe("GetProductUseCase", () => {
     const product = buildProduct({ isActive: false });
     findById.mockResolvedValue(product);
 
-    await expect(useCase.execute(product.id)).rejects.toBeInstanceOf(ProductNotFoundError);
+    await expect(useCase.execute(product.id)).resolves.toEqual(
+      err(new ProductNotFoundError(product.id)),
+    );
   });
 });
