@@ -1,0 +1,154 @@
+import { randomUUID } from "node:crypto";
+import { type INestApplication, Logger } from "@nestjs/common";
+import { getDrizzleToken } from "@nestjs/drizzle";
+import { Test } from "@nestjs/testing";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import request from "supertest";
+import type { App } from "supertest/types";
+import { AppModule } from "../app.module";
+import { deliveriesTable, productsTable } from "../database/schema";
+
+const PRODUCT_ID = "0199c0de-0000-7000-8000-000000000001";
+
+const purchase = {
+  productId: PRODUCT_ID,
+  quantity: 2,
+  customer: { fullName: "Ana Ruiz", email: "ana@example.com", phoneNumber: "+573001234567" },
+  delivery: {
+    recipientName: "Ana Ruiz",
+    phoneNumber: "+573001234567",
+    addressLine1: "Calle 1 # 2-3",
+    city: "Bogotá",
+    region: "Cundinamarca",
+  },
+  payment: { cardToken: "card-token", cardBrand: "VISA", cardLastFour: "4242" },
+  acceptance: { termsToken: "terms-token", personalDataToken: "personal-data-token" },
+};
+
+/** The whole API with its real modules and queries. Only the gateway's answers are fake. */
+describe("Purchase", () => {
+  const originalEnv = process.env;
+  const db = drizzle();
+  let app: INestApplication<App>;
+  let fetchMock: jest.SpiedFunction<typeof fetch>;
+
+  beforeAll(async () => {
+    process.env = {
+      ...originalEnv,
+      DATABASE_URL: "postgresql://localhost/unused",
+      PAYMENT_GATEWAY_URL: "https://gateway.example.com/v1",
+      PAYMENT_GATEWAY_PRIVATE_KEY: "private-key",
+      PAYMENT_GATEWAY_INTEGRITY_SECRET: "integrity-secret",
+      CHECKOUT_BASE_FEE_IN_CENTS: "300000",
+      CHECKOUT_DELIVERY_FEE_IN_CENTS: "990000",
+    };
+    await migrate(db, { migrationsFolder: "src/database/migrations" });
+
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(getDrizzleToken())
+      .useValue(db)
+      .compile();
+
+    app = module.createNestApplication();
+    await app.init();
+  }, 30_000);
+
+  beforeEach(async () => {
+    jest.spyOn(Logger.prototype, "error").mockImplementation();
+    jest.spyOn(Logger.prototype, "warn").mockImplementation();
+    fetchMock = jest.spyOn(globalThis, "fetch");
+    await db
+      .insert(productsTable)
+      .values({
+        id: PRODUCT_ID,
+        sku: "a",
+        name: "Product a",
+        description: "A product",
+        imageUrls: ["/products/a-1.webp"],
+        priceInCents: 1_000_000,
+        stock: 5,
+      })
+      .onConflictDoUpdate({ target: productsTable.id, set: { stock: 5 } });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  afterAll(async () => {
+    process.env = originalEnv;
+    await app.close();
+    await db.$client.close();
+  });
+
+  const gatewayResponds = (status: string, id: string = randomUUID()) =>
+    fetchMock.mockImplementation(async () => Response.json({ data: { id, status } }));
+
+  const buy = (idempotencyKey: string = randomUUID()) =>
+    request(app.getHttpServer())
+      .post("/transactions")
+      .set("Idempotency-Key", idempotencyKey)
+      .send(purchase);
+
+  const getStock = async () => {
+    const response = await request(app.getHttpServer()).get(`/products/${PRODUCT_ID}`);
+
+    return response.body.data.stock;
+  };
+
+  const getDeliveryStatuses = async (transactionId: string) => {
+    const rows = await db.select().from(deliveriesTable);
+
+    return rows.filter((row) => row.transactionId === transactionId).map(({ status }) => status);
+  };
+
+  it.each([
+    { status: "APPROVED", delivery: "CONFIRMED", stock: 3 },
+    { status: "DECLINED", delivery: "CANCELLED", stock: 5 },
+  ])("starts PENDING and ends $status", async ({ status, delivery, stock }) => {
+    gatewayResponds("PENDING");
+    const created = await buy().expect(201);
+    const { id } = created.body.data;
+
+    expect(created.body.data).toMatchObject({ status: "PENDING", totalInCents: 3_290_000 });
+    await expect(getStock()).resolves.toBe(3);
+
+    gatewayResponds(status);
+    const finished = await request(app.getHttpServer()).get(`/transactions/${id}`).expect(200);
+
+    expect(finished.body.data).toMatchObject({ id, status });
+    await expect(getDeliveryStatuses(id)).resolves.toEqual([delivery]);
+    await expect(getStock()).resolves.toBe(stock);
+  });
+
+  it("charges once when the same purchase is sent twice", async () => {
+    gatewayResponds("PENDING");
+    const key = randomUUID();
+
+    const first = await buy(key).expect(201);
+    const second = await buy(key).expect(200);
+
+    expect(second.body.data).toEqual(first.body.data);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expect(getStock()).resolves.toBe(3);
+  });
+
+  it("keeps the units on hold when the gateway doesn't answer", async () => {
+    fetchMock.mockRejectedValue(new Error("No answer"));
+
+    const response = await buy().expect(201);
+
+    expect(response.body.data.status).toBe("PENDING");
+    await expect(getStock()).resolves.toBe(3);
+  });
+
+  it("doesn't charge when there aren't enough units", async () => {
+    await db.update(productsTable).set({ stock: 1 });
+
+    const response = await buy().expect(409);
+
+    expect(response.body.error.code).toBe("INSUFFICIENT_STOCK");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
