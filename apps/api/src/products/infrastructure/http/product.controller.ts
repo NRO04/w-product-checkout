@@ -1,12 +1,13 @@
 import { Controller, Get, NotFoundException, Param, Query } from "@nestjs/common";
+import { Paginated } from "../../../shared/http/paginated";
 import { GetProductUseCase } from "../../application/get-product.use-case";
 import { ListProductsUseCase } from "../../application/list-products.use-case";
 import type { ListProductsQueryDto } from "./dto/list-products-query.dto";
 import { listProductsQuerySchema } from "./dto/list-products-query.dto";
 import type { ProductParamsDto } from "./dto/product-params.dto";
 import { productParamsSchema } from "./dto/product-params.dto";
-import type { ProductResponseDto, ProductsPageResponseDto } from "./dto/product-response.dto";
-import { toProductResponse, toProductsPageResponse } from "./dto/product-response.dto";
+import type { ProductResponseDto } from "./dto/product-response.dto";
+import { toProductResponse } from "./dto/product-response.dto";
 
 @Controller("products")
 export class ProductController {
@@ -23,10 +24,10 @@ export class ProductController {
   @Get()
   async getAll(
     @Query({ schema: listProductsQuerySchema }) query: ListProductsQueryDto,
-  ): Promise<ProductsPageResponseDto> {
+  ): Promise<Paginated<ProductResponseDto>> {
     const page = await this.listProducts.execute(query);
 
-    return toProductsPageResponse(page);
+    return new Paginated(page.items.map(toProductResponse), { total: page.total, ...query });
   }
 
   @Get(":id")

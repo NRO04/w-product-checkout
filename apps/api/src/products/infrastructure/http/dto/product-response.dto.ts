@@ -1,5 +1,4 @@
 import type { Product } from "../../../domain/product";
-import type { ProductsPage } from "../../../domain/product.repository";
 
 export interface ProductResponseDto {
   id: string;
@@ -10,11 +9,6 @@ export interface ProductResponseDto {
   priceInCents: number;
   currency: string;
   stock: number;
-}
-
-export interface ProductsPageResponseDto {
-  items: ProductResponseDto[];
-  total: number;
 }
 
 export function toProductResponse(product: Product): ProductResponseDto {
@@ -28,8 +22,4 @@ export function toProductResponse(product: Product): ProductResponseDto {
     currency: product.currency,
     stock: product.stock,
   };
-}
-
-export function toProductsPageResponse(page: ProductsPage): ProductsPageResponseDto {
-  return { items: page.items.map(toProductResponse), total: page.total };
 }
