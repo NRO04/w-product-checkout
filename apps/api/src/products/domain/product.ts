@@ -33,4 +33,8 @@ export class Product {
     this.stock = props.stock;
     this.isActive = props.isActive;
   }
+
+  hasStock(quantity: number): boolean {
+    return this.stock >= quantity;
+  }
 }
