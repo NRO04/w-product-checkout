@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, StandardSchemaValidationPipe } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
+import { CheckoutModule } from "./checkout/checkout.module";
 import { checkoutConfig } from "./config/checkout.config";
 import { databaseConfig } from "./config/database.config";
 import { paymentGatewayConfig } from "./config/payment-gateway.config";
@@ -19,6 +20,7 @@ import { ResponseInterceptor } from "./shared/http/response.interceptor";
     }),
     DatabaseModule,
     ProductsModule,
+    CheckoutModule,
   ],
   controllers: [HealthController],
   providers: [

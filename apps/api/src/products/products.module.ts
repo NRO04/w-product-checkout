@@ -14,6 +14,7 @@ import { GetProductUseCase } from "./application/get-product.use-case";
       useClass: DrizzleProductRepository,
     },
   ],
+  exports: [GetProductUseCase],
   controllers: [ProductController],
 })
 export class ProductsModule {}
