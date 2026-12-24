@@ -1,6 +1,7 @@
 import { MiddlewareConsumer, Module, StandardSchemaValidationPipe } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
+import { checkoutConfig } from "./config/checkout.config";
 import { databaseConfig } from "./config/database.config";
 import { paymentGatewayConfig } from "./config/payment-gateway.config";
 import { DatabaseModule } from "./database/database.module";
@@ -14,7 +15,7 @@ import { ResponseInterceptor } from "./shared/http/response.interceptor";
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig, paymentGatewayConfig],
+      load: [databaseConfig, paymentGatewayConfig, checkoutConfig],
     }),
     DatabaseModule,
     ProductsModule,
