@@ -16,11 +16,6 @@ export class ProductController {
     private readonly getProductById: GetProductUseCase,
   ) {}
 
-  @Get("health")
-  async health(): Promise<{ status: string }> {
-    return { status: "ok" };
-  }
-
   @Get()
   async getAll(
     @Query({ schema: listProductsQuerySchema }) query: ListProductsQueryDto,

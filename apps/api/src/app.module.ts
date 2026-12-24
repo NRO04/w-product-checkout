@@ -4,6 +4,7 @@ import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { databaseConfig } from "./config/database.config";
 import { paymentGatewayConfig } from "./config/payment-gateway.config";
 import { DatabaseModule } from "./database/database.module";
+import { HealthController } from "./health/health.controller";
 import { ProductsModule } from "./products/products.module";
 import { HttpExceptionFilter } from "./shared/http/exception.filter";
 import { RequestIdMiddleware } from "./shared/http/request-id.middleware";
@@ -18,6 +19,7 @@ import { ResponseInterceptor } from "./shared/http/response.interceptor";
     DatabaseModule,
     ProductsModule,
   ],
+  controllers: [HealthController],
   providers: [
     // Runs the schemas passed to @Query, @Body and @Param.
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },

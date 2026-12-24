@@ -91,8 +91,4 @@ describe("ProductController", () => {
     expect(response.body).toMatchObject({ message: ["id: Invalid UUID"] });
     expect(getProduct).not.toHaveBeenCalled();
   });
-
-  it("doesn't take the health route for a product id", async () => {
-    await request(app.getHttpServer()).get("/products/health").expect(200, { status: "ok" });
-  });
 });
