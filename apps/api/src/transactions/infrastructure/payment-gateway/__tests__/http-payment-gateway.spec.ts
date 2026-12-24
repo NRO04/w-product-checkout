@@ -77,14 +77,17 @@ describe("HttpPaymentGateway", () => {
       );
     });
 
-    it("is rejected with the messages of the gateway when the data isn't valid", async () => {
-      respond(422, {
-        error: { type: "INPUT_VALIDATION_ERROR", messages: { token: ["The token has expired"] } },
-      });
+    it.each([
+      { name: "a field", messages: { reference: ["Already used"] }, reason: "Already used" },
+      {
+        name: "a nested field",
+        messages: { payment_method: { messages: { token: ["Invalid format"] } } },
+        reason: "Invalid format",
+      },
+    ])("is rejected with the message of the gateway about $name", async ({ messages, reason }) => {
+      respond(422, { error: { type: "INPUT_VALIDATION_ERROR", messages } });
 
-      await expect(gateway.charge(charge)).resolves.toEqual(
-        err(new PaymentRejectedError("The token has expired")),
-      );
+      await expect(gateway.charge(charge)).resolves.toEqual(err(new PaymentRejectedError(reason)));
     });
 
     it("is rejected without details when the gateway refuses our key", async () => {
