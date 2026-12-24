@@ -3,17 +3,24 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import type { App } from "supertest/types";
 import { buildProduct } from "../../../application/__tests__/build-product";
+import { GetProductUseCase } from "../../../application/get-product.use-case";
 import { ListProductsUseCase } from "../../../application/list-products.use-case";
+import { err, ok } from "../../../../shared/result";
+import { ProductNotFoundError } from "../../../domain/product-not-found.error";
 import { ProductController } from "../product.controller";
 
 describe("ProductController", () => {
   const execute = jest.fn();
+  const getProduct = jest.fn();
   let app: INestApplication<App>;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [ProductController],
-      providers: [{ provide: ListProductsUseCase, useValue: { execute } }],
+      providers: [
+        { provide: ListProductsUseCase, useValue: { execute } },
+        { provide: GetProductUseCase, useValue: { execute: getProduct } },
+      ],
     }).compile();
 
     app = module.createNestApplication();
@@ -23,6 +30,7 @@ describe("ProductController", () => {
 
   beforeEach(() => {
     execute.mockReset().mockResolvedValue({ items: [], total: 0 });
+    getProduct.mockReset();
   });
 
   afterAll(async () => {
@@ -58,4 +66,33 @@ describe("ProductController", () => {
       expect(execute).not.toHaveBeenCalled();
     },
   );
+
+  it("returns one product without internal fields", async () => {
+    const product = buildProduct();
+    const { isActive: _isActive, ...expected } = product;
+    getProduct.mockResolvedValue(ok(product));
+
+    await request(app.getHttpServer()).get(`/products/${product.id}`).expect(200, expected);
+    expect(getProduct).toHaveBeenCalledWith(product.id);
+  });
+
+  it("responds 404 when the product isn't found", async () => {
+    const { id } = buildProduct();
+    getProduct.mockResolvedValue(err(new ProductNotFoundError(id)));
+
+    const response = await request(app.getHttpServer()).get(`/products/${id}`).expect(404);
+
+    expect(response.body).toMatchObject({ message: `Product ${id} was not found` });
+  });
+
+  it("rejects an id that isn't a uuid", async () => {
+    const response = await request(app.getHttpServer()).get("/products/abc").expect(400);
+
+    expect(response.body).toMatchObject({ message: ["id: Invalid UUID"] });
+    expect(getProduct).not.toHaveBeenCalled();
+  });
+
+  it("doesn't take the health route for a product id", async () => {
+    await request(app.getHttpServer()).get("/products/health").expect(200, { status: "ok" });
+  });
 });
