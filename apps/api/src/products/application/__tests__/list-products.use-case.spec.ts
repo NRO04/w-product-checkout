@@ -8,7 +8,12 @@ describe("ListProductsUseCase", () => {
     const findAll = jest
       .fn<ReturnType<ProductRepository["findAll"]>, [FindProductsParams]>()
       .mockResolvedValue(page);
-    const useCase = new ListProductsUseCase({ findAll, findById: jest.fn() });
+    const useCase = new ListProductsUseCase({
+      findAll,
+      findById: jest.fn(),
+      takeStock: jest.fn(),
+      returnStock: jest.fn(),
+    });
 
     await expect(useCase.execute({ limit: 20, offset: 20 })).resolves.toEqual(page);
     expect(findAll).toHaveBeenCalledWith({ limit: 20, offset: 20 });

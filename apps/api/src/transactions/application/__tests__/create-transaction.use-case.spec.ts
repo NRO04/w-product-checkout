@@ -47,7 +47,12 @@ describe("CreateTransactionUseCase", () => {
     repository = new InMemoryTransactionRepository(10);
     useCase = new CreateTransactionUseCase(
       new GetCheckoutSummaryUseCase(
-        new GetProductUseCase({ findAll: jest.fn(), findById: findProduct }),
+        new GetProductUseCase({
+          findAll: jest.fn(),
+          findById: findProduct,
+          takeStock: jest.fn(),
+          returnStock: jest.fn(),
+        }),
         { baseFeeInCents: 300_000, deliveryFeeInCents: 990_000 },
       ),
       repository,

@@ -6,7 +6,12 @@ import { buildProduct } from "./build-product";
 
 describe("GetProductUseCase", () => {
   const findById = jest.fn<ReturnType<ProductRepository["findById"]>, [string]>();
-  const useCase = new GetProductUseCase({ findAll: jest.fn(), findById });
+  const useCase = new GetProductUseCase({
+    findAll: jest.fn(),
+    findById,
+    takeStock: jest.fn(),
+    returnStock: jest.fn(),
+  });
 
   beforeEach(() => {
     findById.mockReset();
