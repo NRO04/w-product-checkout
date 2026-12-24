@@ -1,8 +1,7 @@
-import type { InsufficientStockError } from "../../checkout/domain/insufficient-stock.error";
 import type { Result } from "../../shared/result";
-import type { Customer } from "./customer";
 import type { Delivery } from "./delivery";
 import type { Transaction, TransactionAmounts, TransactionCard } from "./transaction";
+import type { TransactionAlreadyFinalizedError } from "./transaction-already-finalized.error";
 
 export const TRANSACTION_REPOSITORY = Symbol("TRANSACTION_REPOSITORY");
 
@@ -15,7 +14,7 @@ export interface NewTransaction {
   quantity: number;
   amounts: TransactionAmounts;
   card: TransactionCard;
-  customer: Customer;
+  customerId: string;
   delivery: Delivery;
 }
 
@@ -28,17 +27,14 @@ export interface CreatedTransaction {
 export interface TransactionRepository {
   findById(id: string): Promise<Transaction | null>;
   findByIdempotencyKey(idempotencyKey: string): Promise<Transaction | null>;
-  /**
-   * Saves the transaction, its customer and its delivery, and takes the units out of the stock.
-   * Either everything is saved or nothing is.
-   */
-  create(
-    newTransaction: NewTransaction,
-  ): Promise<Result<CreatedTransaction, InsufficientStockError>>;
+  /** Saves the transaction and its delivery. */
+  create(newTransaction: NewTransaction): Promise<CreatedTransaction>;
   saveGatewayTransactionId(id: string, gatewayTransactionId: string): Promise<Transaction>;
   /**
-   * Saves the final status, updates the delivery and returns the units to the stock if needed.
-   * If another request finalized it first, nothing changes and that transaction is returned.
+   * Saves the final status and updates the delivery.
+   * It fails, and nothing changes, if another request finalized it first.
    */
-  saveFinalized(transaction: Transaction): Promise<Transaction>;
+  saveFinalized(
+    transaction: Transaction,
+  ): Promise<Result<Transaction, TransactionAlreadyFinalizedError>>;
 }

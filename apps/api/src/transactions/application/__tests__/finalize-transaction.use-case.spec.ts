@@ -1,19 +1,36 @@
 import { buildTransaction } from "../../domain/__tests__/build-transaction";
 import { FinalizeTransactionUseCase } from "../finalize-transaction.use-case";
-import { InMemoryTransactionRepository } from "./in-memory-transaction.repository";
+import { InMemoryUnitOfWork } from "./in-memory-unit-of-work";
 
 describe("FinalizeTransactionUseCase", () => {
-  it("doesn't change a transaction that already has a final status", async () => {
-    const repository = new InMemoryTransactionRepository(8);
-    const transaction = buildTransaction({ status: "APPROVED" });
-    repository.saved.push({ transaction, idempotencyKey: "key" });
+  const setUp = () => {
+    const unitOfWork = new InMemoryUnitOfWork(8);
 
-    const result = await new FinalizeTransactionUseCase(repository).execute(transaction, {
-      status: "DECLINED",
-      reason: null,
-    });
+    return {
+      unitOfWork,
+      useCase: new FinalizeTransactionUseCase(unitOfWork.transactions, unitOfWork),
+    };
+  };
+
+  it("doesn't change a transaction that already has a final status", async () => {
+    const { unitOfWork, useCase } = setUp();
+    const transaction = buildTransaction({ status: "APPROVED" });
+    unitOfWork.transactions.saved.push({ transaction, idempotencyKey: "key" });
+
+    const result = await useCase.execute(transaction, { status: "DECLINED", reason: null });
 
     expect(result).toBe(transaction);
-    expect(repository.stock).toBe(8);
+    expect(unitOfWork.stock).toBe(8);
+  });
+
+  it("returns the saved result when another request finalized it first", async () => {
+    const { unitOfWork, useCase } = setUp();
+    const approved = buildTransaction({ status: "APPROVED" });
+    unitOfWork.transactions.saved.push({ transaction: approved, idempotencyKey: "key" });
+
+    const result = await useCase.execute(buildTransaction(), { status: "DECLINED", reason: null });
+
+    expect(result).toBe(approved);
+    expect(unitOfWork.stock).toBe(8);
   });
 });

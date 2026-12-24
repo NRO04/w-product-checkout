@@ -14,7 +14,7 @@ import {
   CreateTransactionUseCase,
 } from "../create-transaction.use-case";
 import { FinalizeTransactionUseCase } from "../finalize-transaction.use-case";
-import { InMemoryTransactionRepository } from "./in-memory-transaction.repository";
+import { InMemoryUnitOfWork } from "./in-memory-unit-of-work";
 
 const input: CreateTransactionInput = {
   idempotencyKey: "0199c0de-0000-7000-8000-000000000099",
@@ -38,13 +38,13 @@ describe("CreateTransactionUseCase", () => {
     Parameters<PaymentGateway["charge"]>
   >();
   const findProduct = jest.fn();
-  let repository: InMemoryTransactionRepository;
+  let unitOfWork: InMemoryUnitOfWork;
   let useCase: CreateTransactionUseCase;
 
   beforeEach(() => {
     charge.mockReset().mockResolvedValue(ok({ id: "gateway-1", status: "PENDING", reason: null }));
     findProduct.mockReset().mockResolvedValue(buildProduct({ priceInCents: 1_000_000, stock: 10 }));
-    repository = new InMemoryTransactionRepository(10);
+    unitOfWork = new InMemoryUnitOfWork(10);
     useCase = new CreateTransactionUseCase(
       new GetCheckoutSummaryUseCase(
         new GetProductUseCase({
@@ -55,9 +55,10 @@ describe("CreateTransactionUseCase", () => {
         }),
         { baseFeeInCents: 300_000, deliveryFeeInCents: 990_000 },
       ),
-      repository,
+      unitOfWork.transactions,
+      unitOfWork,
       { charge, findPayment: jest.fn() },
-      new FinalizeTransactionUseCase(repository),
+      new FinalizeTransactionUseCase(unitOfWork.transactions, unitOfWork),
     );
   });
 
@@ -88,7 +89,7 @@ describe("CreateTransactionUseCase", () => {
       card: { brand: "VISA", lastFour: "4242", installments: 3 },
       gatewayTransactionId: "gateway-1",
     });
-    expect(repository.stock).toBe(8);
+    expect(unitOfWork.stock).toBe(8);
   });
 
   it("charges the total with the reference of the transaction", async () => {
@@ -105,9 +106,10 @@ describe("CreateTransactionUseCase", () => {
     });
   });
 
-  it("saves the transaction before charging", async () => {
+  it("charges after saving the transaction, and outside the unit of work", async () => {
     charge.mockImplementation(async () => {
-      expect(repository.saved).toHaveLength(1);
+      expect(unitOfWork.transactions.saved).toHaveLength(1);
+      expect(unitOfWork.isRunning).toBe(false);
 
       return ok({ id: "gateway-1", status: "PENDING", reason: null });
     });
@@ -128,7 +130,7 @@ describe("CreateTransactionUseCase", () => {
     expect(transaction).toMatchObject({ status, statusReason: "A reason" });
     expect(transaction.gatewayTransactionId).toBe("gateway-1");
     expect(transaction.finalizedAt).toBeInstanceOf(Date);
-    expect(repository.stock).toBe(stock);
+    expect(unitOfWork.stock).toBe(stock);
   });
 
   it("ends in ERROR and returns the stock when the gateway rejects the request", async () => {
@@ -140,7 +142,7 @@ describe("CreateTransactionUseCase", () => {
       status: "ERROR",
       statusReason: "The card token has expired",
     });
-    expect(repository.stock).toBe(10);
+    expect(unitOfWork.stock).toBe(10);
   });
 
   it("stays PENDING and keeps the stock when the gateway doesn't answer", async () => {
@@ -149,7 +151,7 @@ describe("CreateTransactionUseCase", () => {
     const { transaction } = await execute();
 
     expect(transaction).toMatchObject({ status: "PENDING", gatewayTransactionId: null });
-    expect(repository.stock).toBe(8);
+    expect(unitOfWork.stock).toBe(8);
   });
 
   it("charges once when the request is repeated, even if the product is sold out", async () => {
@@ -167,7 +169,7 @@ describe("CreateTransactionUseCase", () => {
 
     expect(results.filter(({ isNew }) => isNew)).toHaveLength(1);
     expect(charge).toHaveBeenCalledTimes(1);
-    expect(repository.stock).toBe(8);
+    expect(unitOfWork.stock).toBe(8);
   });
 
   it("doesn't charge when the product isn't found", async () => {
@@ -180,11 +182,12 @@ describe("CreateTransactionUseCase", () => {
   });
 
   it("doesn't charge when someone else takes the last units first", async () => {
-    repository.stock = 1;
+    unitOfWork.stock = 1;
 
     await expect(useCase.execute(input)).resolves.toEqual(
       err(new InsufficientStockError(input.productId)),
     );
+    expect(unitOfWork.transactions.saved).toHaveLength(0);
     expect(charge).not.toHaveBeenCalled();
   });
 });

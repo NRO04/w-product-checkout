@@ -1,13 +1,11 @@
-import { InsufficientStockError } from "../../../checkout/domain/insufficient-stock.error";
 import { err, ok } from "../../../shared/result";
 import { Transaction, type TransactionProps } from "../../domain/transaction";
+import { TransactionAlreadyFinalizedError } from "../../domain/transaction-already-finalized.error";
 import type { NewTransaction, TransactionRepository } from "../../domain/transaction.repository";
 
-/** Follows the same rules as the real one, including the stock. */
+/** Follows the same rules as the real one. */
 export class InMemoryTransactionRepository implements TransactionRepository {
-  readonly saved: { transaction: Transaction; idempotencyKey: string }[] = [];
-
-  constructor(public stock = 10) {}
+  saved: { transaction: Transaction; idempotencyKey: string }[] = [];
 
   async findById(id: string) {
     return this.saved.find(({ transaction }) => transaction.id === id)?.transaction ?? null;
@@ -22,11 +20,7 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     const existing = this.saved.find((item) => item.idempotencyKey === idempotencyKey);
 
     if (existing) {
-      return ok({ transaction: existing.transaction, isNew: false });
-    }
-
-    if (this.stock < quantity) {
-      return err(new InsufficientStockError(productId));
+      return { transaction: existing.transaction, isNew: false };
     }
 
     const transaction = new Transaction({
@@ -41,10 +35,9 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       gatewayTransactionId: null,
       finalizedAt: null,
     });
-    this.stock -= quantity;
     this.saved.push({ transaction, idempotencyKey });
 
-    return ok({ transaction, isNew: true });
+    return { transaction, isNew: true };
   }
 
   async saveGatewayTransactionId(id: string, gatewayTransactionId: string) {
@@ -56,16 +49,12 @@ export class InMemoryTransactionRepository implements TransactionRepository {
     const current = this.find(transaction.id).transaction;
 
     if (!current.isPending()) {
-      return current;
-    }
-
-    if (transaction.shouldReturnStock()) {
-      this.stock += transaction.quantity;
+      return err(new TransactionAlreadyFinalizedError(transaction.id));
     }
 
     const { status, statusReason, finalizedAt } = transaction;
 
-    return this.replace(transaction.id, { status, statusReason, finalizedAt });
+    return ok(this.replace(transaction.id, { status, statusReason, finalizedAt }));
   }
 
   private find(id: string) {
