@@ -11,6 +11,7 @@ import { ProductsModule } from "./products/products.module";
 import { HttpExceptionFilter } from "./shared/http/exception.filter";
 import { RequestIdMiddleware } from "./shared/http/request-id.middleware";
 import { ResponseInterceptor } from "./shared/http/response.interceptor";
+import { TransactionsModule } from "./transactions/transactions.module";
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { ResponseInterceptor } from "./shared/http/response.interceptor";
     DatabaseModule,
     ProductsModule,
     CheckoutModule,
+    TransactionsModule,
   ],
   controllers: [HealthController],
   providers: [
