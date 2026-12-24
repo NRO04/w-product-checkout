@@ -23,7 +23,7 @@ const paymentSchema = z.object({
 });
 
 const validationErrorSchema = z.object({
-  error: z.object({ messages: z.record(z.string(), z.array(z.string())) }),
+  error: z.object({ messages: z.record(z.string(), z.unknown()) }),
 });
 
 @Injectable()
@@ -125,8 +125,18 @@ function toPayment(
 /** The customer sees it, so problems with our own keys aren't explained here. */
 function toReason(body: unknown): string {
   const parsed = validationErrorSchema.safeParse(body);
+  const messages = parsed.success ? collectMessages(parsed.data.error.messages) : [];
 
-  return parsed.success
-    ? Object.values(parsed.data.error.messages).flat().join(". ")
-    : "The payment couldn't be processed";
+  return messages.join(". ") || "The payment couldn't be processed";
+}
+
+/** The gateway nests them when the invalid field is inside another one, like the card token. */
+function collectMessages(value: unknown): string[] {
+  if (typeof value === "string") {
+    return [value];
+  }
+
+  return typeof value === "object" && value !== null
+    ? Object.values(value).flatMap(collectMessages)
+    : [];
 }
