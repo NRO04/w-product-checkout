@@ -9,7 +9,8 @@ export const productsTable = pgTable(
     sku: text().notNull().unique(),
     name: text().notNull(),
     description: text().notNull(),
-    imageUrl: text("image_url").notNull(),
+    /** The first one is the cover. */
+    imageUrls: text("image_urls").array().notNull(),
     priceInCents: cents("price_in_cents").notNull(),
     currency: char({ length: 3 }).notNull().default("COP"),
     stock: integer().notNull(),
@@ -18,6 +19,7 @@ export const productsTable = pgTable(
   },
   (table) => [
     check("products_price_in_cents_positive", sql`${table.priceInCents} > 0`),
+    check("products_image_urls_not_empty", sql`cardinality(${table.imageUrls}) > 0`),
     check("products_stock_not_negative", sql`${table.stock} >= 0`),
   ],
 );
