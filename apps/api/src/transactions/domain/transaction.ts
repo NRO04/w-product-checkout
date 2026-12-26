@@ -1,6 +1,9 @@
 import { err, ok, type Result } from "../../shared/result";
 import { TransactionAlreadyFinalizedError } from "./transaction-already-finalized.error";
 
+/** Much longer than a charge can take, so one that's still on its way is never given up. */
+const CHARGE_WINDOW_IN_MS = 5 * 60_000;
+
 export type FinalTransactionStatus = "APPROVED" | "DECLINED" | "VOIDED" | "ERROR";
 export type TransactionStatus = "PENDING" | FinalTransactionStatus;
 
@@ -32,6 +35,7 @@ export interface TransactionProps {
   statusReason: string | null;
   /** `null` until the payment gateway accepts the charge. */
   gatewayTransactionId: string | null;
+  createdAt: Date;
   /** `null` while it's pending. */
   finalizedAt: Date | null;
 }
@@ -52,6 +56,7 @@ export class Transaction {
   readonly status: TransactionStatus;
   readonly statusReason: string | null;
   readonly gatewayTransactionId: string | null;
+  readonly createdAt: Date;
   readonly finalizedAt: Date | null;
 
   constructor(props: TransactionProps) {
@@ -64,11 +69,17 @@ export class Transaction {
     this.status = props.status;
     this.statusReason = props.statusReason;
     this.gatewayTransactionId = props.gatewayTransactionId;
+    this.createdAt = props.createdAt;
     this.finalizedAt = props.finalizedAt;
   }
 
   isPending(): boolean {
     return this.status === "PENDING";
+  }
+
+  /** After this time, a charge that the gateway doesn't have won't arrive anymore. */
+  isChargeWindowOver(now: Date): boolean {
+    return now.getTime() - this.createdAt.getTime() > CHARGE_WINDOW_IN_MS;
   }
 
   /** The units are held while it's pending, and go back to the stock if the payment fails. */
@@ -91,6 +102,7 @@ export class Transaction {
         amounts: this.amounts,
         card: this.card,
         gatewayTransactionId: this.gatewayTransactionId,
+        createdAt: this.createdAt,
         status: outcome.status,
         statusReason: outcome.reason,
         finalizedAt: outcome.finalizedAt,

@@ -118,6 +118,7 @@ describe("DrizzleTransactionRepository", () => {
         status: "PENDING",
         statusReason: null,
         gatewayTransactionId: null,
+        createdAt: expect.any(Date),
         finalizedAt: null,
       });
       await expect(db.select().from(deliveriesTable)).resolves.toMatchObject([

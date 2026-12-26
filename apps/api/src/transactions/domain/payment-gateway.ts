@@ -49,4 +49,8 @@ export interface PaymentGateway {
     request: ChargeRequest,
   ): Promise<Result<GatewayPayment, PaymentRejectedError | PaymentGatewayUnavailableError>>;
   findPayment(id: string): Promise<Result<GatewayPayment, PaymentGatewayUnavailableError>>;
+  /** For charges that were never answered. It's `null` when the gateway doesn't have the charge. */
+  findPaymentByReference(
+    reference: string,
+  ): Promise<Result<GatewayPayment | null, PaymentGatewayUnavailableError>>;
 }

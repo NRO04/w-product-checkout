@@ -28,18 +28,40 @@ export class GetTransactionUseCase {
 
   /** While it's pending, asks the gateway if the payment has finished. */
   private async refresh(transaction: Transaction): Promise<Transaction> {
-    if (!transaction.isPending() || !transaction.gatewayTransactionId) {
+    if (!transaction.isPending()) {
       return transaction;
     }
 
-    const payment = await this.gateway.findPayment(transaction.gatewayTransactionId);
+    const { id, reference, gatewayTransactionId } = transaction;
+    const payment = gatewayTransactionId
+      ? await this.gateway.findPayment(gatewayTransactionId)
+      : await this.gateway.findPaymentByReference(reference);
 
-    if (!payment.ok || payment.value.status === "PENDING") {
+    if (!payment.ok) {
       return transaction;
     }
 
-    const { status, reason } = payment.value;
+    if (!payment.value) {
+      return this.giveUpIfLate(transaction);
+    }
 
-    return this.finalizeTransaction.execute(transaction, { status, reason });
+    const { id: paymentId, status, reason } = payment.value;
+    const current = gatewayTransactionId
+      ? transaction
+      : await this.transactions.saveGatewayTransactionId(id, paymentId);
+
+    return status === "PENDING"
+      ? current
+      : this.finalizeTransaction.execute(current, { status, reason });
+  }
+
+  /** The gateway doesn't have the charge, but it could still be on its way. */
+  private async giveUpIfLate(transaction: Transaction): Promise<Transaction> {
+    return transaction.isChargeWindowOver(new Date())
+      ? this.finalizeTransaction.execute(transaction, {
+          status: "ERROR",
+          reason: "The payment didn't reach the gateway, so nothing was charged",
+        })
+      : transaction;
   }
 }
