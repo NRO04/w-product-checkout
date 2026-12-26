@@ -44,12 +44,34 @@ export class PaymentGatewayUnavailableError extends Error {
 }
 
 export interface PaymentGateway {
-  /** A declined card isn't an error: it's a payment with the `DECLINED` status. */
+  /**
+   * Charges a card. The gateway can answer before the payment has finished.
+   *
+   * @param request - Its `reference` can't be used twice.
+   * @returns The payment, `PaymentRejectedError` if nothing was charged, or
+   * `PaymentGatewayUnavailableError` if there's no way to know. A declined card isn't an error: it's a
+   * payment with the `DECLINED` status.
+   * @author Nicolas Rengifo
+   */
   charge(
     request: ChargeRequest,
   ): Promise<Result<GatewayPayment, PaymentRejectedError | PaymentGatewayUnavailableError>>;
+  /**
+   * Gets how a payment is going.
+   *
+   * @param id - Id that the gateway gave to the payment.
+   * @returns The payment, or `PaymentGatewayUnavailableError` if it can't be checked.
+   * @author Nicolas Rengifo
+   */
   findPayment(id: string): Promise<Result<GatewayPayment, PaymentGatewayUnavailableError>>;
-  /** For charges that were never answered. It's `null` when the gateway doesn't have the charge. */
+  /**
+   * Looks for a charge that was never answered, so its id isn't known.
+   *
+   * @param reference - The one that was sent in the charge.
+   * @returns The payment, `null` only if the gateway says that it doesn't have it, or
+   * `PaymentGatewayUnavailableError` if it can't be checked.
+   * @author Nicolas Rengifo
+   */
   findPaymentByReference(
     reference: string,
   ): Promise<Result<GatewayPayment | null, PaymentGatewayUnavailableError>>;

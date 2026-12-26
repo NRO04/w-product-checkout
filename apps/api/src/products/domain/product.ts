@@ -34,6 +34,16 @@ export class Product {
     this.isActive = props.isActive;
   }
 
+  /**
+   * Checks if there are enough units right now.
+   *
+   * @remarks
+   * It doesn't reserve them: another buyer can take them right after.
+   *
+   * @param quantity - Units that the customer wants.
+   * @returns `true` when the stock covers the whole quantity.
+   * @author Nicolas Rengifo
+   */
   hasStock(quantity: number): boolean {
     return this.stock >= quantity;
   }

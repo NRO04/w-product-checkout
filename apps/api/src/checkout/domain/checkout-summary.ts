@@ -12,7 +12,14 @@ export interface CheckoutSummary extends CheckoutItem, CheckoutFees {
   totalInCents: number;
 }
 
-/** The fees are charged once per purchase, not per unit. */
+/**
+ * Calculates how much the customer pays.
+ *
+ * @param item - Product, quantity and unit price.
+ * @param fees - Charged once per purchase, not per unit.
+ * @returns The item and the fees, with the subtotal and the total in cents.
+ * @author Nicolas Rengifo
+ */
 export function calculateCheckoutSummary(item: CheckoutItem, fees: CheckoutFees): CheckoutSummary {
   const subtotalInCents = item.unitPriceInCents * item.quantity;
 

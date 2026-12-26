@@ -20,6 +20,13 @@ export interface GatewayResponse {
   body: unknown;
 }
 
+/**
+ * Reads the response about one payment.
+ *
+ * @param response - `null` when there was no answer.
+ * @returns The payment, or `PaymentGatewayUnavailableError` if the response doesn't have one.
+ * @author Nicolas Rengifo
+ */
 export function toPayment(
   response: GatewayResponse | null,
 ): Result<GatewayPayment, PaymentGatewayUnavailableError> {
@@ -30,7 +37,14 @@ export function toPayment(
     : err(new PaymentGatewayUnavailableError());
 }
 
-/** Only an empty list means that there's no payment. Any other answer leaves the doubt. */
+/**
+ * Reads the response of a search.
+ *
+ * @param response - `null` when there was no answer.
+ * @returns The first payment, `null` only if the list is empty, or `PaymentGatewayUnavailableError`,
+ * because any other answer leaves the doubt.
+ * @author Nicolas Rengifo
+ */
 export function toFirstPayment(
   response: GatewayResponse | null,
 ): Result<GatewayPayment | null, PaymentGatewayUnavailableError> {
@@ -53,7 +67,13 @@ function toGatewayPayment({
   return { id, status, reason: reason ?? null };
 }
 
-/** The customer sees it, so problems with our own keys aren't explained here. */
+/**
+ * Gets why the gateway rejected a charge.
+ *
+ * @param body - Body of the response.
+ * @returns A text for the customer, so problems with our own keys aren't explained here.
+ * @author Nicolas Rengifo
+ */
 export function toReason(body: unknown): string {
   const parsed = validationErrorSchema.safeParse(body);
   const messages = parsed.success ? collectMessages(parsed.data.error.messages) : [];

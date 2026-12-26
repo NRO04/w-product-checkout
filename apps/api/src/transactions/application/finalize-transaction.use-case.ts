@@ -13,7 +13,18 @@ export class FinalizeTransactionUseCase {
     @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  /** Repeating it is safe: a transaction that already has a final status stays the same. */
+  /**
+   * Saves the result of a payment, and returns the units to the stock if it failed.
+   *
+   * @remarks
+   * Repeating it is safe: a transaction that already has a final status stays the same.
+   *
+   * @param transaction - The transaction to finalize.
+   * @param outcome - Final status and its reason.
+   * @returns The transaction with the result that counts: the first one that was saved.
+   * @throws TransactionNotFoundError - If it isn't saved anymore.
+   * @author Nicolas Rengifo
+   */
   async execute(
     transaction: Transaction,
     { status, reason }: Omit<PaymentOutcome, "finalizedAt">,

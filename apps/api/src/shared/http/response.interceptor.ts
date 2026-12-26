@@ -10,6 +10,12 @@ import { Paginated } from "./paginated";
 
 @Injectable()
 export class ResponseInterceptor implements NestInterceptor {
+  /**
+   * Wraps every successful response as `{ data, meta }`.
+   *
+   * @returns The wrapped response. If it's `Paginated`, the pagination goes in `meta`.
+   * @author Nicolas Rengifo
+   */
   intercept(context: ExecutionContext, next: CallHandler<unknown>): Observable<unknown> {
     const response = context.switchToHttp().getResponse<Response>();
 

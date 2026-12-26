@@ -16,6 +16,13 @@ export class ProductController {
     private readonly getProductById: GetProductUseCase,
   ) {}
 
+  /**
+   * `GET /products`: lists the active products.
+   *
+   * @param query - `limit` (1 to 100, 20 by default) and `offset` (0 by default).
+   * @returns 200 with the products, and the pagination in `meta`.
+   * @author Nicolas Rengifo
+   */
   @Get()
   async getAll(
     @Query({ schema: listProductsQuerySchema }) query: ListProductsQueryDto,
@@ -25,6 +32,13 @@ export class ProductController {
     return new Paginated(page.items.map(toProductResponse), { total: page.total, ...query });
   }
 
+  /**
+   * `GET /products/:id`: gets an active product.
+   *
+   * @returns 200 with the product.
+   * @throws NotFoundException - 404 `PRODUCT_NOT_FOUND` if it doesn't exist or is inactive.
+   * @author Nicolas Rengifo
+   */
   @Get(":id")
   async getById(
     @Param({ schema: productParamsSchema }) { id }: ProductParamsDto,

@@ -27,7 +27,15 @@ export class TransactionController {
     private readonly getTransaction: GetTransactionUseCase,
   ) {}
 
-  /** Responds 201 for a new transaction and 200 if the idempotency key was already used. */
+  /**
+   * `POST /transactions`: buys a product and charges the card.
+   *
+   * @param idempotencyKey - UUID of the payment attempt, from the `Idempotency-Key` header.
+   * @param body - The purchase. It has no amounts, because the API calculates them.
+   * @returns 201 with the new transaction, or 200 with the saved one if the key was already used.
+   * @throws HttpException - 404 `PRODUCT_NOT_FOUND` or 409 `INSUFFICIENT_STOCK`.
+   * @author Nicolas Rengifo
+   */
   @Post()
   async create(
     @IdempotencyKey() idempotencyKey: string,
@@ -46,6 +54,13 @@ export class TransactionController {
     return toTransactionResponse(transaction);
   }
 
+  /**
+   * `GET /transactions/:id`: gets a transaction. Repeat it while the status is `PENDING`.
+   *
+   * @returns 200 with the transaction.
+   * @throws NotFoundException - 404 `TRANSACTION_NOT_FOUND` if it doesn't exist.
+   * @author Nicolas Rengifo
+   */
   @Get(":id")
   async getById(
     @Param({ schema: transactionParamsSchema }) { id }: TransactionParamsDto,
