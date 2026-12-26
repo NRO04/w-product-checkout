@@ -8,21 +8,34 @@ import {
   Post,
   Res,
 } from "@nestjs/common";
+import {
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiHeader,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from "@nestjs/swagger";
 import type { Response } from "express";
 import { toCheckoutHttpException } from "../../../checkout/infrastructure/http/checkout-http-exception";
+import { ApiCommonErrors } from "../../../shared/http/api-common-errors.decorator";
+import { dataOf, errorSchema } from "../../../shared/http/response-schemas";
 import { CreateTransactionUseCase } from "../../application/create-transaction.use-case";
 import { GetDeliveryUseCase } from "../../application/get-delivery.use-case";
 import { GetTransactionUseCase } from "../../application/get-transaction.use-case";
 import type { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { createTransactionSchema } from "./dto/create-transaction.dto";
 import type { DeliveryResponseDto } from "./dto/delivery-response.dto";
-import { toDeliveryResponse } from "./dto/delivery-response.dto";
+import { deliveryResponseSchema, toDeliveryResponse } from "./dto/delivery-response.dto";
 import type { TransactionParamsDto } from "./dto/transaction-params.dto";
 import { transactionParamsSchema } from "./dto/transaction-params.dto";
 import type { TransactionResponseDto } from "./dto/transaction-response.dto";
-import { toTransactionResponse } from "./dto/transaction-response.dto";
+import { toTransactionResponse, transactionResponseSchema } from "./dto/transaction-response.dto";
 import { IdempotencyKey } from "./idempotency-key.decorator";
 
+@ApiTags("Transactions")
+@ApiCommonErrors()
 @Controller("transactions")
 export class TransactionController {
   constructor(
@@ -40,6 +53,23 @@ export class TransactionController {
    * @throws HttpException - 404 `PRODUCT_NOT_FOUND` or 409 `INSUFFICIENT_STOCK`.
    * @author Nicolas Rengifo
    */
+  @ApiOperation({ summary: "Buy a product and charge the card" })
+  @ApiHeader({
+    name: "Idempotency-Key",
+    description: "UUID of the payment attempt. Sending it again doesn't charge twice.",
+    required: true,
+    schema: { type: "string", format: "uuid" },
+  })
+  @ApiCreatedResponse({
+    description: "The new transaction",
+    standardSchema: dataOf(transactionResponseSchema),
+  })
+  @ApiOkResponse({
+    description: "The saved transaction, because the key was already used",
+    standardSchema: dataOf(transactionResponseSchema),
+  })
+  @ApiNotFoundResponse({ description: "`PRODUCT_NOT_FOUND`", standardSchema: errorSchema })
+  @ApiConflictResponse({ description: "`INSUFFICIENT_STOCK`", standardSchema: errorSchema })
   @Post()
   async create(
     @IdempotencyKey() idempotencyKey: string,
@@ -65,6 +95,15 @@ export class TransactionController {
    * @throws NotFoundException - 404 `TRANSACTION_NOT_FOUND` if it doesn't exist.
    * @author Nicolas Rengifo
    */
+  @ApiOperation({
+    summary: "Get a transaction",
+    description: "While it's `PENDING`, it also asks the gateway if the payment has finished.",
+  })
+  @ApiOkResponse({
+    description: "The transaction",
+    standardSchema: dataOf(transactionResponseSchema),
+  })
+  @ApiNotFoundResponse({ description: "`TRANSACTION_NOT_FOUND`", standardSchema: errorSchema })
   @Get(":id")
   async getById(
     @Param({ schema: transactionParamsSchema }) { id }: TransactionParamsDto,
@@ -85,6 +124,9 @@ export class TransactionController {
    * @throws NotFoundException - 404 `TRANSACTION_NOT_FOUND` if the transaction doesn't exist.
    * @author Nicolas Rengifo
    */
+  @ApiOperation({ summary: "Get the status of the delivery, without the address" })
+  @ApiOkResponse({ description: "The delivery", standardSchema: dataOf(deliveryResponseSchema) })
+  @ApiNotFoundResponse({ description: "`TRANSACTION_NOT_FOUND`", standardSchema: errorSchema })
   @Get(":id/delivery")
   async getDeliveryById(
     @Param({ schema: transactionParamsSchema }) { id }: TransactionParamsDto,

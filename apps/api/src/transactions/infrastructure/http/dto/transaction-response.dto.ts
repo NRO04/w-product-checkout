@@ -1,25 +1,46 @@
-import type { Transaction, TransactionStatus } from "../../../domain/transaction";
+import { z } from "zod";
+import { type Transaction, TransactionStatus } from "../../../domain/transaction";
 
 /** Doesn't include the customer or the address: there's no login to know who is asking. */
-export interface TransactionResponseDto {
-  id: string;
-  reference: string;
-  status: TransactionStatus;
-  statusReason: string | null;
-  productId: string;
-  quantity: number;
-  unitPriceInCents: number;
-  baseFeeInCents: number;
-  deliveryFeeInCents: number;
-  totalInCents: number;
-  currency: string;
-  card: {
-    brand: string;
-    lastFour: string;
-    installments: number;
-  };
-  finalizedAt: string | null;
-}
+export const transactionResponseSchema = z
+  .object({
+    id: z.uuid(),
+    reference: z.string(),
+    status: z.enum(TransactionStatus),
+    statusReason: z.string().nullable(),
+    productId: z.uuid(),
+    quantity: z.int(),
+    unitPriceInCents: z.int(),
+    baseFeeInCents: z.int(),
+    deliveryFeeInCents: z.int(),
+    totalInCents: z.int(),
+    currency: z.string(),
+    card: z.object({
+      brand: z.string(),
+      lastFour: z.string(),
+      installments: z.int(),
+    }),
+    finalizedAt: z.iso.datetime().nullable(),
+  })
+  .meta({
+    example: {
+      id: "0199c0de-0000-7000-8000-000000000010",
+      reference: "0199c0de-0000-7000-8000-000000000011",
+      status: "APPROVED",
+      statusReason: null,
+      productId: "0199c0de-0000-7000-8000-000000000001",
+      quantity: 2,
+      unitPriceInCents: 18_990_000,
+      baseFeeInCents: 300_000,
+      deliveryFeeInCents: 990_000,
+      totalInCents: 39_270_000,
+      currency: "COP",
+      card: { brand: "VISA", lastFour: "4242", installments: 1 },
+      finalizedAt: "2026-12-26T15:00:05.000Z",
+    },
+  });
+
+export type TransactionResponseDto = z.infer<typeof transactionResponseSchema>;
 
 export function toTransactionResponse(transaction: Transaction): TransactionResponseDto {
   const { amounts, card } = transaction;

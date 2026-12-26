@@ -35,16 +35,41 @@ const paymentSchema = z.object({
 });
 
 // There are no amounts here on purpose: the API calculates them.
-export const createTransactionSchema = z.object({
-  productId: z.uuid(),
-  quantity: z.int().min(1),
-  customer: customerSchema,
-  delivery: deliverySchema,
-  payment: paymentSchema,
-  acceptance: z.object({
-    termsToken: z.string().min(1),
-    personalDataToken: z.string().min(1),
-  }),
-});
+export const createTransactionSchema = z
+  .object({
+    productId: z.uuid(),
+    quantity: z.int().min(1),
+    customer: customerSchema,
+    delivery: deliverySchema,
+    payment: paymentSchema,
+    acceptance: z.object({
+      termsToken: z.string().min(1),
+      personalDataToken: z.string().min(1),
+    }),
+  })
+  .meta({
+    example: {
+      productId: "0199c0de-0000-7000-8000-000000000001",
+      quantity: 2,
+      customer: { fullName: "Ana Ruiz", email: "ana@example.com", phoneNumber: "+573001234567" },
+      delivery: {
+        recipientName: "Ana Ruiz",
+        phoneNumber: "+573001234567",
+        addressLine1: "Calle 1 # 2-3",
+        city: "Bogotá",
+        region: "Cundinamarca",
+      },
+      payment: {
+        cardToken: "token-from-the-gateway",
+        cardBrand: "VISA",
+        cardLastFour: "4242",
+        installments: 1,
+      },
+      acceptance: {
+        termsToken: "token-from-the-gateway",
+        personalDataToken: "token-from-the-gateway",
+      },
+    },
+  });
 
 export type CreateTransactionDto = z.infer<typeof createTransactionSchema>;
