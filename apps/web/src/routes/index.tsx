@@ -4,8 +4,8 @@ export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
   return (
-    <main>
-      <h1>Ritmo</h1>
+    <main className="p-8">
+      <h1 className="text-4xl font-bold">Ritmo</h1>
     </main>
   );
 }
