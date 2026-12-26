@@ -1,5 +1,5 @@
 import type { Result } from "../../shared/result";
-import type { Delivery } from "./delivery";
+import type { Delivery, DeliverySummary } from "./delivery";
 import type { Transaction, TransactionAmounts, TransactionCard } from "./transaction";
 import type { TransactionAlreadyFinalizedError } from "./transaction-already-finalized.error";
 
@@ -39,6 +39,13 @@ export interface TransactionRepository {
    * @author Nicolas Rengifo
    */
   findByIdempotencyKey(idempotencyKey: string): Promise<Transaction | null>;
+  /**
+   * Finds the delivery of a transaction.
+   *
+   * @returns The delivery, or `null` if the transaction doesn't exist.
+   * @author Nicolas Rengifo
+   */
+  findDelivery(transactionId: string): Promise<DeliverySummary | null>;
   /**
    * Saves a transaction and its delivery, both as `PENDING`.
    *

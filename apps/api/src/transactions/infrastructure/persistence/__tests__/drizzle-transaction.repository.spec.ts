@@ -101,6 +101,22 @@ describe("DrizzleTransactionRepository", () => {
     });
   });
 
+  describe("findDelivery", () => {
+    it("finds the delivery of a transaction, without the address", async () => {
+      const { transaction } = await repository.create(newTransaction());
+
+      await expect(repository.findDelivery(transaction.id)).resolves.toEqual({
+        id: expect.any(String),
+        transactionId: transaction.id,
+        status: "PENDING",
+      });
+    });
+
+    it("returns null when the transaction doesn't exist", async () => {
+      await expect(repository.findDelivery(MISSING_ID)).resolves.toBeNull();
+    });
+  });
+
   describe("create", () => {
     it("saves the transaction and its delivery as PENDING", async () => {
       const { reference, productId, quantity, amounts, card, delivery } = newTransaction();

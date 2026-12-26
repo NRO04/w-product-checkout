@@ -8,7 +8,7 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 import request from "supertest";
 import type { App } from "supertest/types";
 import { AppModule } from "../app.module";
-import { deliveriesTable, productsTable, transactionsTable } from "../database/schema";
+import { productsTable, transactionsTable } from "../database/schema";
 
 const PRODUCT_ID = "0199c0de-0000-7000-8000-000000000001";
 
@@ -98,10 +98,12 @@ describe("Purchase", () => {
     return response.body.data.stock;
   };
 
-  const getDeliveryStatuses = async (transactionId: string) => {
-    const rows = await db.select().from(deliveriesTable);
+  const getDeliveryStatus = async (transactionId: string) => {
+    const response = await request(app.getHttpServer()).get(
+      `/transactions/${transactionId}/delivery`,
+    );
 
-    return rows.filter((row) => row.transactionId === transactionId).map(({ status }) => status);
+    return response.body.data.status;
   };
 
   it.each([
@@ -119,7 +121,7 @@ describe("Purchase", () => {
     const finished = await request(app.getHttpServer()).get(`/transactions/${id}`).expect(200);
 
     expect(finished.body.data).toMatchObject({ id, status });
-    await expect(getDeliveryStatuses(id)).resolves.toEqual([delivery]);
+    await expect(getDeliveryStatus(id)).resolves.toBe(delivery);
     await expect(getStock()).resolves.toBe(stock);
   });
 
@@ -168,7 +170,7 @@ describe("Purchase", () => {
     const finished = await request(app.getHttpServer()).get(`/transactions/${id}`).expect(200);
 
     expect(finished.body.data).toMatchObject({ id, status: expected.status });
-    await expect(getDeliveryStatuses(id)).resolves.toEqual([expected.delivery]);
+    await expect(getDeliveryStatus(id)).resolves.toBe(expected.delivery);
     await expect(getStock()).resolves.toBe(expected.stock);
   });
 

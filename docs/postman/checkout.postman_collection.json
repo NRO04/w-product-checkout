@@ -219,6 +219,15 @@
             "url": "{{baseUrl}}/transactions/{{transactionId}}",
             "description": "Send it every few seconds until it stops being PENDING."
           }
+        },
+        {
+          "name": "Get the delivery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/transactions/{{transactionId}}/delivery",
+            "description": "Send it when the transaction stops being PENDING. It's CONFIRMED if the payment was approved, or CANCELLED if it failed."
+          }
         }
       ]
     }

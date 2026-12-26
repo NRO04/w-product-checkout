@@ -1,4 +1,5 @@
 import { err, ok } from "../../../shared/result";
+import type { DeliverySummary } from "../../domain/delivery";
 import { Transaction, type TransactionProps } from "../../domain/transaction";
 import { TransactionAlreadyFinalizedError } from "../../domain/transaction-already-finalized.error";
 import type { NewTransaction, TransactionRepository } from "../../domain/transaction.repository";
@@ -13,6 +14,22 @@ export class InMemoryTransactionRepository implements TransactionRepository {
 
   async findByIdempotencyKey(key: string) {
     return this.saved.find(({ idempotencyKey }) => idempotencyKey === key)?.transaction ?? null;
+  }
+
+  async findDelivery(transactionId: string): Promise<DeliverySummary | null> {
+    const transaction = await this.findById(transactionId);
+
+    if (!transaction) {
+      return null;
+    }
+
+    const finalStatus = transaction.status === "APPROVED" ? "CONFIRMED" : "CANCELLED";
+
+    return {
+      id: `delivery-of-${transactionId}`,
+      transactionId,
+      status: transaction.isPending() ? "PENDING" : finalStatus,
+    };
   }
 
   async create(newTransaction: NewTransaction) {

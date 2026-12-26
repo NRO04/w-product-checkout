@@ -7,6 +7,7 @@ import { ProductNotFoundError } from "../../../../products/domain/product-not-fo
 import { HttpExceptionFilter } from "../../../../shared/http/exception.filter";
 import { err, ok } from "../../../../shared/result";
 import { CreateTransactionUseCase } from "../../../application/create-transaction.use-case";
+import { GetDeliveryUseCase } from "../../../application/get-delivery.use-case";
 import { GetTransactionUseCase } from "../../../application/get-transaction.use-case";
 import { buildTransaction } from "../../../domain/__tests__/build-transaction";
 import { TransactionNotFoundError } from "../../../domain/transaction-not-found.error";
@@ -48,6 +49,7 @@ const expectedResponse = {
 describe("TransactionController", () => {
   const create = jest.fn();
   const get = jest.fn();
+  const getDelivery = jest.fn();
   let app: INestApplication<App>;
 
   beforeAll(async () => {
@@ -56,6 +58,7 @@ describe("TransactionController", () => {
       providers: [
         { provide: CreateTransactionUseCase, useValue: { execute: create } },
         { provide: GetTransactionUseCase, useValue: { execute: get } },
+        { provide: GetDeliveryUseCase, useValue: { execute: getDelivery } },
       ],
     }).compile();
 
@@ -68,6 +71,7 @@ describe("TransactionController", () => {
   beforeEach(() => {
     create.mockReset().mockResolvedValue(ok({ transaction: buildTransaction(), isNew: true }));
     get.mockReset();
+    getDelivery.mockReset();
   });
 
   afterAll(async () => {
@@ -192,6 +196,31 @@ describe("TransactionController", () => {
 
     it("rejects an id that isn't a uuid", async () => {
       await request(app.getHttpServer()).get("/transactions/abc").expect(400);
+    });
+  });
+
+  describe("GET /transactions/:id/delivery", () => {
+    const { id } = buildTransaction();
+    const path = `/transactions/${id}/delivery`;
+    const delivery = { id: "delivery-1", transactionId: id, status: "CONFIRMED" };
+
+    it("returns the status of the delivery and never the address", async () => {
+      getDelivery.mockResolvedValue(ok({ ...delivery, addressLine1: "Calle 1 # 2-3" }));
+
+      await request(app.getHttpServer()).get(path).expect(200, delivery);
+      expect(getDelivery).toHaveBeenCalledWith(id);
+    });
+
+    it("responds 404 when the transaction isn't found", async () => {
+      getDelivery.mockResolvedValue(err(new TransactionNotFoundError(id)));
+
+      const response = await request(app.getHttpServer()).get(path).expect(404);
+
+      expect(response.body).toMatchObject({ error: { code: "TRANSACTION_NOT_FOUND" } });
+    });
+
+    it("rejects an id that isn't a uuid", async () => {
+      await request(app.getHttpServer()).get("/transactions/abc/delivery").expect(400);
     });
   });
 });
