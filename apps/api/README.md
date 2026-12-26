@@ -17,6 +17,14 @@ pnpm --filter api start:dev
 
 The API listens on `http://localhost:3000`. Set `PORT` to change it.
 
+## Documentation
+
+With the API running, open `http://localhost:3000/docs` to see every endpoint and try it. The OpenAPI
+document is in `/docs-json`.
+
+It comes from the same Zod schemas that validate the requests and give the responses their type, so
+there's no separate description of the fields to keep up to date.
+
 ## Versions
 
 The version goes in the URL, like `/v1/products`. Everything is version 1 for now, except `/health`,
@@ -56,7 +64,8 @@ the gateway would cover that case, together with a scheduled job that checks the
 ## Security
 
 - **Security headers:** Nest adds them to every response, errors included. The API only sends JSON, so
-  its content security policy blocks everything.
+  its content security policy blocks everything. Only `/docs` has a more relaxed one, to load its own
+  scripts and styles.
 - **CORS:** only the websites in `CORS_ALLOWED_ORIGINS` can call the API from a browser. It's a list
   of origins separated by commas, without a path or a final slash, and the API doesn't start if one
   of them is wrong. By default it allows `http://localhost:5173`, so set it when you deploy.
