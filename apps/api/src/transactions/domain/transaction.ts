@@ -73,21 +73,43 @@ export class Transaction {
     this.finalizedAt = props.finalizedAt;
   }
 
+  /**
+   * Checks if the payment hasn't finished yet.
+   * @author Nicolas Rengifo
+   */
   isPending(): boolean {
     return this.status === "PENDING";
   }
 
-  /** After this time, a charge that the gateway doesn't have won't arrive anymore. */
+  /**
+   * Checks if it's too late for a charge that the gateway doesn't have to arrive.
+   *
+   * @param now - Current date.
+   * @returns `true` when more than 5 minutes have passed since the purchase.
+   * @author Nicolas Rengifo
+   */
   isChargeWindowOver(now: Date): boolean {
     return now.getTime() - this.createdAt.getTime() > CHARGE_WINDOW_IN_MS;
   }
 
-  /** The units are held while it's pending, and go back to the stock if the payment fails. */
+  /**
+   * Checks if its units have to go back to the stock.
+   *
+   * @returns `true` when the payment finished without being approved. While it's pending, the units
+   * stay on hold.
+   * @author Nicolas Rengifo
+   */
   shouldReturnStock(): boolean {
     return !this.isPending() && this.status !== "APPROVED";
   }
 
-  /** A transaction leaves `PENDING` only once. */
+  /**
+   * Applies the result of the payment. A transaction leaves `PENDING` only once.
+   *
+   * @param outcome - Final status, its reason and when it happened.
+   * @returns A new transaction, leaving this one as it was, or `TransactionAlreadyFinalizedError`.
+   * @author Nicolas Rengifo
+   */
   finalize(outcome: PaymentOutcome): Result<Transaction, TransactionAlreadyFinalizedError> {
     if (!this.isPending()) {
       return err(new TransactionAlreadyFinalizedError(this.id));

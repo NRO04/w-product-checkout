@@ -16,6 +16,14 @@ export class GetTransactionUseCase {
     private readonly finalizeTransaction: FinalizeTransactionUseCase,
   ) {}
 
+  /**
+   * Gets a transaction. While it's pending, it also asks the gateway and saves the result.
+   *
+   * @param id - Id of the transaction.
+   * @returns The up-to-date transaction, or `TransactionNotFoundError`. If the gateway can't be asked,
+   * it's returned as it was.
+   * @author Nicolas Rengifo
+   */
   async execute(id: string): Promise<Result<Transaction, TransactionNotFoundError>> {
     const transaction = await this.transactions.findById(id);
 

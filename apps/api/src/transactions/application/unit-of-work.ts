@@ -15,7 +15,13 @@ export interface UnitOfWorkRepositories {
 export interface UnitOfWork {
   /**
    * Saves every change made by `work`, or none of them if it returns an error or throws.
+   *
+   * @remarks
    * Don't call other services inside: the changed rows stay locked until it ends.
+   *
+   * @param work - Makes the changes, only through the repositories that it receives.
+   * @returns What `work` returned. If it throws, the same error is thrown.
+   * @author Nicolas Rengifo
    */
   run<T, E>(
     work: (repositories: UnitOfWorkRepositories) => Promise<Result<T, E>>,

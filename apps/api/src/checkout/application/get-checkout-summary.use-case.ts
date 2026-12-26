@@ -22,7 +22,16 @@ export class GetCheckoutSummaryUseCase {
     @Inject(CHECKOUT_FEES) private readonly fees: CheckoutFees,
   ) {}
 
-  /** Doesn't reserve the stock: it's checked again when the transaction is created. */
+  /**
+   * Gets what a purchase would cost.
+   *
+   * @remarks
+   * It doesn't reserve the stock: it's checked again when the transaction is created.
+   *
+   * @param input - Product and quantity, greater than zero.
+   * @returns The summary, `ProductNotFoundError`, or `InsufficientStockError`.
+   * @author Nicolas Rengifo
+   */
   async execute({
     productId,
     quantity,

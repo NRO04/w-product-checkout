@@ -9,6 +9,14 @@ export interface HttpError {
   details?: unknown;
 }
 
+/**
+ * Translates any exception to the error that the client sees.
+ *
+ * @param exception - Anything that was thrown.
+ * @returns Its status, code and message. Unexpected errors become a generic 500, so they don't reveal
+ * internal details, and a 503 means that the database can't be reached.
+ * @author Nicolas Rengifo
+ */
 export function toHttpError(exception: unknown): HttpError {
   if (exception instanceof HttpException) {
     return fromHttpException(exception);

@@ -25,14 +25,43 @@ export interface CreatedTransaction {
 }
 
 export interface TransactionRepository {
+  /**
+   * Finds a transaction by its id.
+   *
+   * @returns The transaction, or `null` if it doesn't exist.
+   * @author Nicolas Rengifo
+   */
   findById(id: string): Promise<Transaction | null>;
+  /**
+   * Finds the transaction of a payment attempt.
+   *
+   * @returns The transaction, or `null` if the key hasn't been used.
+   * @author Nicolas Rengifo
+   */
   findByIdempotencyKey(idempotencyKey: string): Promise<Transaction | null>;
-  /** Saves the transaction and its delivery. */
+  /**
+   * Saves a transaction and its delivery, both as `PENDING`.
+   *
+   * @returns The new transaction, or the saved one, with `isNew: false`, if its idempotency key was
+   * already used.
+   * @author Nicolas Rengifo
+   */
   create(newTransaction: NewTransaction): Promise<CreatedTransaction>;
+  /**
+   * Saves the id that the gateway gave to the payment.
+   *
+   * @returns The updated transaction.
+   * @throws Error - If the transaction isn't saved.
+   * @author Nicolas Rengifo
+   */
   saveGatewayTransactionId(id: string, gatewayTransactionId: string): Promise<Transaction>;
   /**
-   * Saves the final status and updates the delivery.
-   * It fails, and nothing changes, if another request finalized it first.
+   * Saves the final status and updates the delivery: confirmed if it was approved, or cancelled.
+   *
+   * @param transaction - Already finalized with `Transaction.finalize`.
+   * @returns The saved transaction, or `TransactionAlreadyFinalizedError`, changing nothing, if
+   * another request finalized it first.
+   * @author Nicolas Rengifo
    */
   saveFinalized(
     transaction: Transaction,

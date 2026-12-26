@@ -7,6 +7,13 @@ import { toHttpError } from "./to-http-error";
 export class HttpExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(HttpExceptionFilter.name);
 
+  /**
+   * Responds every error with the same format, and logs the ones from 500 on.
+   *
+   * @param exception - Anything that was thrown.
+   * @param host - Gives access to the request and the response.
+   * @author Nicolas Rengifo
+   */
   catch(exception: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const request = http.getRequest<Request>();

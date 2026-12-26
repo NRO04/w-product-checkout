@@ -9,6 +9,13 @@ import { PRODUCT_REPOSITORY } from "../domain/product.repository";
 export class GetProductUseCase {
   constructor(@Inject(PRODUCT_REPOSITORY) private readonly products: ProductRepository) {}
 
+  /**
+   * Gets a product of the store.
+   *
+   * @param id - Id of the product.
+   * @returns The product, or `ProductNotFoundError` if it doesn't exist or is inactive.
+   * @author Nicolas Rengifo
+   */
   async execute(id: string): Promise<Result<Product, ProductNotFoundError>> {
     const product = await this.products.findById(id);
 

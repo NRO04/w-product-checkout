@@ -47,6 +47,18 @@ export class CreateTransactionUseCase {
     private readonly finalizeTransaction: FinalizeTransactionUseCase,
   ) {}
 
+  /**
+   * Saves a purchase, takes its units and charges the card.
+   *
+   * @remarks
+   * Repeating it with the same idempotency key is safe: it returns the first transaction and doesn't
+   * charge again.
+   *
+   * @param input - The purchase, with the token of the card.
+   * @returns The transaction, `ProductNotFoundError`, or `InsufficientStockError`. It's `PENDING` until
+   * the gateway gives a final result, and a failed payment is a transaction too, not an error.
+   * @author Nicolas Rengifo
+   */
   async execute(
     input: CreateTransactionInput,
   ): Promise<Result<CreatedTransaction, CheckoutSummaryError>> {
