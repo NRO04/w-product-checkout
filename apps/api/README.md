@@ -36,6 +36,20 @@ If a change breaks what the clients already use, like removing a field, that end
 `@Version("2")` next to the old one and the rest stay in version 1. Adding an endpoint or an optional
 field doesn't need a new version.
 
+## When something fails
+
+Every error has the same format, with a `code` for the client and a `requestId`. That id is also in the
+`X-Request-Id` header and in the logs, so it's what you need to find what happened.
+
+If the database can't be reached in 5 seconds, the API responds 503 `SERVICE_UNAVAILABLE`. A client
+that was buying can send the same purchase again with the same key.
+
+If the gateway rejects the private key, the purchase ends as `ERROR` and the log has an error that
+says which variable to check. The customer only sees that the payment couldn't be processed.
+
+When the process receives `SIGTERM`, it finishes the current requests and closes the database before
+stopping.
+
 ## How a purchase is resolved
 
 The units leave the stock **before** charging the card, and they go back if the payment fails. If
