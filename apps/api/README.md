@@ -63,7 +63,8 @@ pnpm --filter api test:cov   # the same, with coverage
 ```
 
 They don't need Docker or a database: the queries run against an in-memory Postgres. The payment
-gateway is always faked, so nothing leaves your machine.
+gateway is always faked, so nothing leaves your machine. GitHub Actions also runs them on every pull
+request, and `test:cov` fails if the coverage goes below 80%.
 
 The test scripts pass `--experimental-vm-modules` to Node because Nest 12 is published
 as ES modules only, and Jest needs that flag to load it.
