@@ -71,6 +71,12 @@ the gateway would cover that case, together with a scheduled job that checks the
 - **CORS:** only the websites in `CORS_ALLOWED_ORIGINS` can call the API from a browser. It's a list
   of origins separated by commas, without a path or a final slash, and the API doesn't start if one
   of them is wrong. By default it allows `http://localhost:5173`, so set it when you deploy.
+- **Limits:** each IP can make 10 purchases per minute, and 100 requests per minute to each of the
+  other endpoints. Only `/health` has no limit. After that the API responds 429, and `Retry-After` says how many seconds to wait. A
+  purchase has 10 units at most. The counters are in memory, so with several instances each one has
+  its own.
+- **Proxies:** behind a load balancer or a CDN, set `TRUSTED_PROXIES` to how many there are. Otherwise
+  every client seems to have the same IP and they share the limit.
 - **Card data:** the number and the CVC never reach the API. The browser exchanges them for a token.
 
 HTTPS isn't handled here: it has to come from whatever is in front of the API.

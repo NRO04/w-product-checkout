@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type INestApplication, Logger } from "@nestjs/common";
 import { getDrizzleToken } from "@nestjs/drizzle";
 import { Test } from "@nestjs/testing";
+import { ThrottlerStorage } from "@nestjs/throttler";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
@@ -50,6 +51,8 @@ describe("Purchase", () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(getDrizzleToken())
       .useValue(db)
+      .overrideProvider(ThrottlerStorage)
+      .useValue({ increment: async () => ({ totalHits: 1, timeToExpire: 60, isBlocked: false }) })
       .compile();
 
     app = module.createNestApplication();
@@ -178,6 +181,17 @@ describe("Purchase", () => {
     expect(finished.body.data).toMatchObject({ id, status: expected.status });
     await expect(getDeliveryStatus(id)).resolves.toBe(expected.delivery);
     await expect(getStock()).resolves.toBe(expected.stock);
+  });
+
+  it("limits the purchases more than the rest of the requests", async () => {
+    gatewayResponds("PENDING");
+    const purchased = await buy().expect(201);
+    const products = await request(app.getHttpServer()).get("/v1/products").expect(200);
+    const health = await request(app.getHttpServer()).get("/health").expect(200);
+
+    expect(purchased.headers["x-ratelimit-limit"]).toBe("10");
+    expect(products.headers["x-ratelimit-limit"]).toBe("100");
+    expect(health.headers).not.toHaveProperty("x-ratelimit-limit");
   });
 
   it("doesn't charge when there aren't enough units", async () => {

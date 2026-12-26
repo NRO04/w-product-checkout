@@ -52,23 +52,31 @@ describe("API docs", () => {
 
   it.each([
     { method: "get", path: "/health", statuses: ["200"] },
-    { method: "get", path: "/v1/products", statuses: ["200", "400", "500", "503"] },
-    { method: "get", path: "/v1/products/{id}", statuses: ["200", "400", "404", "500", "503"] },
+    { method: "get", path: "/v1/products", statuses: ["200", "400", "429", "500", "503"] },
+    {
+      method: "get",
+      path: "/v1/products/{id}",
+      statuses: ["200", "400", "404", "429", "500", "503"],
+    },
     {
       method: "get",
       path: "/v1/checkout/summary",
-      statuses: ["200", "400", "404", "409", "500", "503"],
+      statuses: ["200", "400", "404", "409", "429", "500", "503"],
     },
     {
       method: "post",
       path: "/v1/transactions",
-      statuses: ["200", "201", "400", "404", "409", "500", "503"],
+      statuses: ["200", "201", "400", "404", "409", "429", "500", "503"],
     },
-    { method: "get", path: "/v1/transactions/{id}", statuses: ["200", "400", "404", "500", "503"] },
+    {
+      method: "get",
+      path: "/v1/transactions/{id}",
+      statuses: ["200", "400", "404", "429", "500", "503"],
+    },
     {
       method: "get",
       path: "/v1/transactions/{id}/delivery",
-      statuses: ["200", "400", "404", "500", "503"],
+      statuses: ["200", "400", "404", "429", "500", "503"],
     },
   ] as const)("documents $method $path", ({ method, path, statuses }) => {
     const responses = document.paths[path]?.[method]?.responses ?? {};

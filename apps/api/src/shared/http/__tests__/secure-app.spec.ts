@@ -4,6 +4,7 @@ import { Test } from "@nestjs/testing";
 import request from "supertest";
 import type { App } from "supertest/types";
 import { corsConfig } from "../../../config/cors.config";
+import { proxyConfig } from "../../../config/proxy.config";
 import { secureApp } from "../secure-app";
 
 const ALLOWED_ORIGIN = "https://shop.example.com";
@@ -36,7 +37,7 @@ describe("secureApp", () => {
       CORS_ALLOWED_ORIGINS: `http://localhost:5173,${ALLOWED_ORIGIN}`,
     };
     const module = await Test.createTestingModule({
-      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, load: [corsConfig] })],
+      imports: [ConfigModule.forRoot({ ignoreEnvFile: true, load: [corsConfig, proxyConfig] })],
       controllers: [TestController],
     }).compile();
 
@@ -92,12 +93,12 @@ describe("secureApp", () => {
     });
   });
 
-  it("lets an allowed website read the response and its request id", async () => {
+  it("lets an allowed website read the response, its request id and when to try again", async () => {
     const { headers } = await request(app.getHttpServer()).get("/ok").set("Origin", ALLOWED_ORIGIN);
 
     expect(headers).toMatchObject({
       "access-control-allow-origin": ALLOWED_ORIGIN,
-      "access-control-expose-headers": "X-Request-Id",
+      "access-control-expose-headers": "X-Request-Id,Retry-After",
     });
   });
 
