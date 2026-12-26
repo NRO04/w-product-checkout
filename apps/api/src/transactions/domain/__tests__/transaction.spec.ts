@@ -25,6 +25,16 @@ describe("Transaction", () => {
   });
 
   it.each([
+    { minutes: 5, expected: false },
+    { minutes: 6, expected: true },
+  ])("after $minutes minutes, isChargeWindowOver is $expected", ({ minutes, expected }) => {
+    const transaction = buildTransaction();
+    const now = new Date(transaction.createdAt.getTime() + minutes * 60_000);
+
+    expect(transaction.isChargeWindowOver(now)).toBe(expected);
+  });
+
+  it.each([
     { status: "PENDING", expected: false },
     { status: "APPROVED", expected: false },
     { status: "DECLINED", expected: true },

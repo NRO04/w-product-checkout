@@ -57,7 +57,7 @@ describe("CreateTransactionUseCase", () => {
       ),
       unitOfWork.transactions,
       unitOfWork,
-      { charge, findPayment: jest.fn() },
+      { charge, findPayment: jest.fn(), findPaymentByReference: jest.fn() },
       new FinalizeTransactionUseCase(unitOfWork.transactions, unitOfWork),
     );
   });

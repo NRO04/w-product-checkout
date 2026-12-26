@@ -3,12 +3,13 @@ import { err, ok, type Result } from "../../../shared/result";
 import { type GatewayPayment, PaymentGatewayUnavailableError } from "../../domain/payment-gateway";
 
 const paymentSchema = z.object({
-  data: z.object({
-    id: z.string().min(1),
-    status: z.enum(["PENDING", "APPROVED", "DECLINED", "VOIDED", "ERROR"]),
-    status_message: z.string().nullish(),
-  }),
+  id: z.string().min(1),
+  status: z.enum(["PENDING", "APPROVED", "DECLINED", "VOIDED", "ERROR"]),
+  status_message: z.string().nullish(),
 });
+
+const paymentResponseSchema = z.object({ data: paymentSchema });
+const paymentListResponseSchema = z.object({ data: z.array(paymentSchema) });
 
 const validationErrorSchema = z.object({
   error: z.object({ messages: z.record(z.string(), z.unknown()) }),
@@ -22,15 +23,34 @@ export interface GatewayResponse {
 export function toPayment(
   response: GatewayResponse | null,
 ): Result<GatewayPayment, PaymentGatewayUnavailableError> {
-  const payment = paymentSchema.safeParse(response?.body);
+  const parsed = paymentResponseSchema.safeParse(response?.body);
 
-  if (!payment.success) {
+  return parsed.success
+    ? ok(toGatewayPayment(parsed.data.data))
+    : err(new PaymentGatewayUnavailableError());
+}
+
+/** Only an empty list means that there's no payment. Any other answer leaves the doubt. */
+export function toFirstPayment(
+  response: GatewayResponse | null,
+): Result<GatewayPayment | null, PaymentGatewayUnavailableError> {
+  const parsed = paymentListResponseSchema.safeParse(response?.body);
+
+  if (!parsed.success) {
     return err(new PaymentGatewayUnavailableError());
   }
 
-  const { id, status, status_message: reason } = payment.data.data;
+  const [payment] = parsed.data.data;
 
-  return ok({ id, status, reason: reason ?? null });
+  return ok(payment ? toGatewayPayment(payment) : null);
+}
+
+function toGatewayPayment({
+  id,
+  status,
+  status_message: reason,
+}: z.infer<typeof paymentSchema>): GatewayPayment {
+  return { id, status, reason: reason ?? null };
 }
 
 /** The customer sees it, so problems with our own keys aren't explained here. */

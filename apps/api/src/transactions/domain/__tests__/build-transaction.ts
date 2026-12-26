@@ -17,6 +17,7 @@ export const buildTransaction = (overrides: Partial<TransactionProps> = {}): Tra
     status: "PENDING",
     statusReason: null,
     gatewayTransactionId: "gateway-1",
+    createdAt: new Date("2026-12-24T09:59:00Z"),
     finalizedAt: null,
     ...overrides,
   });

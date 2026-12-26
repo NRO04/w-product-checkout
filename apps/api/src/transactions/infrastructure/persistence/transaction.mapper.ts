@@ -22,6 +22,7 @@ export function toTransaction(row: TransactionRow): Transaction {
     status: row.status,
     statusReason: row.statusReason,
     gatewayTransactionId: row.gatewayTransactionId,
+    createdAt: row.createdAt,
     finalizedAt: row.finalizedAt,
   });
 }

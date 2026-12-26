@@ -10,7 +10,12 @@ import {
   PaymentGatewayUnavailableError,
   PaymentRejectedError,
 } from "../../domain/payment-gateway";
-import { type GatewayResponse, toPayment, toReason } from "./gateway-response.mapper";
+import {
+  type GatewayResponse,
+  toFirstPayment,
+  toPayment,
+  toReason,
+} from "./gateway-response.mapper";
 
 const TIMEOUT_IN_MS = 15_000;
 
@@ -55,6 +60,15 @@ export class HttpPaymentGateway implements PaymentGateway {
 
   async findPayment(id: string): Promise<Result<GatewayPayment, PaymentGatewayUnavailableError>> {
     return toPayment(await this.send(`/transactions/${encodeURIComponent(id)}`));
+  }
+
+  /** The gateway never repeats a reference, so there's one payment at most. */
+  async findPaymentByReference(
+    reference: string,
+  ): Promise<Result<GatewayPayment | null, PaymentGatewayUnavailableError>> {
+    return toFirstPayment(
+      await this.send(`/transactions?reference=${encodeURIComponent(reference)}`),
+    );
   }
 
   /** Proves that the amount wasn't changed on the way. The order of the fields matters. */

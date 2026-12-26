@@ -140,4 +140,38 @@ describe("HttpPaymentGateway", () => {
       await expect(gateway.findPayment("gateway-1")).resolves.toEqual(unavailable);
     });
   });
+
+  describe("findPaymentByReference", () => {
+    it("gets the payment by the reference of the purchase", async () => {
+      respond(200, { data: [{ id: "gateway-1", status: "DECLINED", status_message: "No funds" }] });
+
+      await expect(gateway.findPaymentByReference("reference 1")).resolves.toEqual(
+        ok({ id: "gateway-1", status: "DECLINED", reason: "No funds" }),
+      );
+      expect(fetchMock).toHaveBeenCalledWith(
+        "https://gateway.example.com/v1/transactions?reference=reference%201",
+        expect.objectContaining({
+          headers: expect.objectContaining({ Authorization: "Bearer private-key" }),
+        }),
+      );
+    });
+
+    it("returns null when the gateway doesn't have it", async () => {
+      respond(200, { data: [] });
+
+      await expect(gateway.findPaymentByReference("reference-1")).resolves.toEqual(ok(null));
+    });
+
+    it.each([401, 404, 500])("is unavailable when the gateway responds %d", async (status) => {
+      respond(status, { error: { type: "UNKNOWN" } });
+
+      await expect(gateway.findPaymentByReference("reference-1")).resolves.toEqual(unavailable);
+    });
+
+    it("is unavailable when there's no answer", async () => {
+      fetchMock.mockRejectedValue(new DOMException("Timed out", "TimeoutError"));
+
+      await expect(gateway.findPaymentByReference("reference-1")).resolves.toEqual(unavailable);
+    });
+  });
 });

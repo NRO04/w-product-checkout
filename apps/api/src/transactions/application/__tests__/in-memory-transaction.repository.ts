@@ -33,6 +33,7 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       status: "PENDING",
       statusReason: null,
       gatewayTransactionId: null,
+      createdAt: new Date(),
       finalizedAt: null,
     });
     this.saved.push({ transaction, idempotencyKey });
@@ -80,6 +81,7 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       status: current.status,
       statusReason: current.statusReason,
       gatewayTransactionId: current.gatewayTransactionId,
+      createdAt: current.createdAt,
       finalizedAt: current.finalizedAt,
       ...changes,
     });

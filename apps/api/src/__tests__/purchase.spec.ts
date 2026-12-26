@@ -2,12 +2,13 @@ import { randomUUID } from "node:crypto";
 import { type INestApplication, Logger } from "@nestjs/common";
 import { getDrizzleToken } from "@nestjs/drizzle";
 import { Test } from "@nestjs/testing";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import request from "supertest";
 import type { App } from "supertest/types";
 import { AppModule } from "../app.module";
-import { deliveriesTable, productsTable } from "../database/schema";
+import { deliveriesTable, productsTable, transactionsTable } from "../database/schema";
 
 const PRODUCT_ID = "0199c0de-0000-7000-8000-000000000001";
 
@@ -141,6 +142,34 @@ describe("Purchase", () => {
 
     expect(response.body.data.status).toBe("PENDING");
     await expect(getStock()).resolves.toBe(3);
+  });
+
+  it.each([
+    {
+      name: "the gateway did get the charge",
+      payments: [{ id: "gateway-found", status: "APPROVED" }],
+      expected: { status: "APPROVED", delivery: "CONFIRMED", stock: 3 },
+    },
+    {
+      name: "the charge never arrived",
+      payments: [],
+      expected: { status: "ERROR", delivery: "CANCELLED", stock: 5 },
+    },
+  ])("resolves a purchase without an answer when $name", async ({ payments, expected }) => {
+    fetchMock.mockRejectedValue(new Error("No answer"));
+    const created = await buy().expect(201);
+    const { id } = created.body.data;
+    await db
+      .update(transactionsTable)
+      .set({ createdAt: new Date(Date.now() - 10 * 60_000) })
+      .where(eq(transactionsTable.id, id));
+
+    fetchMock.mockImplementation(async () => Response.json({ data: payments }));
+    const finished = await request(app.getHttpServer()).get(`/transactions/${id}`).expect(200);
+
+    expect(finished.body.data).toMatchObject({ id, status: expected.status });
+    await expect(getDeliveryStatuses(id)).resolves.toEqual([expected.delivery]);
+    await expect(getStock()).resolves.toBe(expected.stock);
   });
 
   it("doesn't charge when there aren't enough units", async () => {

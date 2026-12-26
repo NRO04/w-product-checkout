@@ -17,6 +17,33 @@ pnpm --filter api start:dev
 
 The API listens on `http://localhost:3000`. Set `PORT` to change it.
 
+## How a purchase is resolved
+
+The units leave the stock **before** charging the card, and they go back if the payment fails. If
+they left after the payment, two people could pay for the same last unit and one of them would need
+a refund.
+
+A purchase starts as `PENDING`. Each `GET /transactions/:id` asks the gateway how the payment is
+going, so the client only has to repeat it every few seconds until the status changes:
+
+| What the gateway says          | Status                          | Units             |
+| ------------------------------ | ------------------------------- | ----------------- |
+| Approved                       | `APPROVED`                      | Sold              |
+| Declined, voided or failed     | `DECLINED`, `VOIDED` or `ERROR` | Back in the stock |
+| Still processing, or no answer | `PENDING`                       | On hold           |
+
+If the gateway never answered the charge, there's no payment id to ask for, so the API looks for the
+payment by the reference of the purchase. When the gateway says that it doesn't have it and more than
+5 minutes have passed, the charge isn't coming: the transaction ends as `ERROR` and the units go
+back. While the gateway can't be asked, they stay on hold, because the card may have been charged.
+
+Two requests can get the result at the same time, but only the first one changes the transaction, so
+the units never go back twice.
+
+**Known limit:** this only happens when someone asks for the transaction. If the customer closes the
+page and nobody asks again, it stays `PENDING` with its units on hold. In production, the webhooks of
+the gateway would cover that case, together with a scheduled job that checks the old ones.
+
 ## Test it
 
 ```bash
