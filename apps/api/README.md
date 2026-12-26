@@ -59,9 +59,15 @@ back. While the gateway can't be asked, they stay on hold, because the card may 
 Two requests can get the result at the same time, but only the first one changes the transaction, so
 the units never go back twice.
 
-**Known limit:** this only happens when someone asks for the transaction. If the customer closes the
-page and nobody asks again, it stays `PENDING` with its units on hold. In production, the webhooks of
-the gateway would cover that case, together with a scheduled job that checks the old ones.
+If the customer closes the page, nobody asks again. A job runs every minute and checks the
+transactions that have been `PENDING` for more than 2 minutes, in the same way as the `GET`. Set
+`RECONCILIATION_ENABLED=false` to turn it off, for example if something else runs it.
+
+A payment that the gateway still reports as `PENDING` keeps its units on hold, because it can still be
+approved.
+
+The gateway can also notify the results with webhooks, but the sandbox account is shared, so the API
+asks instead.
 
 ## Security
 

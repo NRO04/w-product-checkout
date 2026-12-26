@@ -114,8 +114,9 @@ units twice.
 I also considered locking the product row, but the lock would have to last until the payment
 gateway answers, and everyone else buying that product would be stuck waiting.
 
-The downside is that a payment that never finishes keeps its units held until the API checks it
-again. The next step would be to make those holds expire.
+The downside is that a pending payment keeps its units held. A job checks the ones older than 2
+minutes, so the units go back even if the customer leaves. Only a payment that never finishes in the
+gateway keeps them, because it could still be approved.
 
 ### Money
 
@@ -171,6 +172,9 @@ time.
 
 `customer_id` and `product_id` are indexed, but not unique together, since a customer can buy the
 same product more than once.
+
+The pending transactions have a partial index, because the job looks for them every minute and they're
+only a few of all the rows.
 
 Customers and products with transactions can't be deleted. To stop selling a product, I set
 `is_active` to false.

@@ -29,6 +29,7 @@ describe("API docs", () => {
       PAYMENT_GATEWAY_INTEGRITY_SECRET: "integrity-secret",
       CHECKOUT_BASE_FEE_IN_CENTS: "300000",
       CHECKOUT_DELIVERY_FEE_IN_CENTS: "990000",
+      RECONCILIATION_ENABLED: "false",
     };
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(getDrizzleToken())

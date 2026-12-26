@@ -160,6 +160,57 @@ describe("DrizzleTransactionRepository", () => {
     });
   });
 
+  describe("findPendingIds", () => {
+    const createMany = async (count: number) => {
+      const ids: string[] = [];
+
+      for (let index = 1; index <= count; index += 1) {
+        const { transaction } = await repository.create(
+          newTransaction({
+            idempotencyKey: `0199c0de-0000-7000-8000-0000000001${String(index).padStart(2, "0")}`,
+            reference: `reference-${index}`,
+          }),
+        );
+        ids.push(transaction.id);
+      }
+
+      return ids;
+    };
+    const inOneMinute = () => new Date(Date.now() + 60_000);
+
+    it("finds them in pages, from the oldest to the newest", async () => {
+      const [first, second, third] = await createMany(3);
+
+      const page = await repository.findPendingIds({ createdBefore: inOneMinute(), limit: 2 });
+      const nextPage = await repository.findPendingIds({
+        createdBefore: inOneMinute(),
+        after: second,
+        limit: 2,
+      });
+
+      expect(page).toEqual([first, second]);
+      expect(nextPage).toEqual([third]);
+    });
+
+    it("leaves out the recent ones", async () => {
+      await createMany(1);
+      const oneMinuteAgo = new Date(Date.now() - 60_000);
+
+      await expect(
+        repository.findPendingIds({ createdBefore: oneMinuteAgo, limit: 5 }),
+      ).resolves.toEqual([]);
+    });
+
+    it("leaves out the ones with a final status", async () => {
+      const { transaction } = await repository.create(newTransaction());
+      await repository.saveFinalized(finalize(transaction, "APPROVED"));
+
+      await expect(
+        repository.findPendingIds({ createdBefore: inOneMinute(), limit: 5 }),
+      ).resolves.toEqual([]);
+    });
+  });
+
   describe("saveGatewayTransactionId", () => {
     it("saves the id that the gateway gave to the payment", async () => {
       const { transaction } = await repository.create(newTransaction());

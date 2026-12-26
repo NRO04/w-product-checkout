@@ -24,6 +24,13 @@ export interface CreatedTransaction {
   isNew: boolean;
 }
 
+export interface FindPendingParams {
+  createdBefore: Date;
+  /** Last id of the previous page. */
+  after?: string;
+  limit: number;
+}
+
 export interface TransactionRepository {
   /**
    * Finds a transaction by its id.
@@ -39,6 +46,13 @@ export interface TransactionRepository {
    * @author Nicolas Rengifo
    */
   findByIdempotencyKey(idempotencyKey: string): Promise<Transaction | null>;
+  /**
+   * Finds a page of the transactions that are still pending, from the oldest to the newest.
+   *
+   * @returns Their ids, or an empty list when there are no more.
+   * @author Nicolas Rengifo
+   */
+  findPendingIds(params: FindPendingParams): Promise<string[]>;
   /**
    * Finds the delivery of a transaction.
    *
