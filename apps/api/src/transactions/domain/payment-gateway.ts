@@ -3,7 +3,7 @@ import type { TransactionStatus } from "./transaction";
 
 export const PAYMENT_GATEWAY = Symbol("PAYMENT_GATEWAY");
 
-/** The customer accepted these terms in the browser, and the gateway asks for the proof. */
+/** Tokens that prove that the customer accepted the terms. */
 export interface PaymentAcceptance {
   termsToken: string;
   personalDataToken: string;
@@ -34,7 +34,7 @@ export class PaymentRejectedError extends Error {
   }
 }
 
-/** The gateway didn't answer, so there's no way to know if it charged or not. */
+/** The gateway didn't answer, so the card may have been charged. */
 export class PaymentGatewayUnavailableError extends Error {
   readonly code = "PAYMENT_GATEWAY_UNAVAILABLE";
   constructor() {
@@ -49,7 +49,7 @@ export interface PaymentGateway {
    *
    * @param request - Its `reference` can't be used twice.
    * @returns The payment, `PaymentRejectedError` if nothing was charged, or
-   * `PaymentGatewayUnavailableError` if there's no way to know. A declined card isn't an error: it's a
+   * `PaymentGatewayUnavailableError` if the gateway didn't answer. A declined card returns a
    * payment with the `DECLINED` status.
    * @author Nicolas Rengifo
    */
@@ -65,10 +65,10 @@ export interface PaymentGateway {
    */
   findPayment(id: string): Promise<Result<GatewayPayment, PaymentGatewayUnavailableError>>;
   /**
-   * Looks for a charge that was never answered, so its id isn't known.
+   * Finds a payment by its reference, for charges without an answer.
    *
    * @param reference - The one that was sent in the charge.
-   * @returns The payment, `null` only if the gateway says that it doesn't have it, or
+   * @returns The payment, `null` if the gateway doesn't have it, or
    * `PaymentGatewayUnavailableError` if it can't be checked.
    * @author Nicolas Rengifo
    */

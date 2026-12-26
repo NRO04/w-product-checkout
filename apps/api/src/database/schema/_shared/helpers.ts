@@ -27,9 +27,6 @@ export const uuidv7Pk = () =>
 /**
  * UUID column without a default value, intended for foreign keys.
  *
- * Uses Postgres' native `uuid` type. The caller is responsible for
- * providing the value, typically via `.references(...)`.
- *
  * @param name - SQL column name (e.g. `'user_id'`, `'org_id'`).
  *
  * @example
@@ -69,31 +66,19 @@ export const timestamptz = (name: string) => timestamp(name, { withTimezone: tru
 /**
  * Timestamp with timezone, NOT NULL, defaulting to `now()`.
  *
- * Project convention: every date column stores timezone information
- * (`timestamptz`) to avoid ambiguity across regions and clients.
- *
  * @param name - SQL column name.
  *
- * @remarks
- * For standard `created_at` / `updated_at` pairs, prefer the
- * {@link timestamps} spread instead of declaring them individually.
  * @author Nicolas Rengifo
  */
 export const tsNow = (name: string) => timestamptz(name).notNull().defaultNow();
 
 /**
- * Timestamp column that updates automatically on every UPDATE issued
- * through the Drizzle client.
+ * Timestamp that changes on every update made with Drizzle.
  *
  * @param name - SQL column name.
  *
  * @remarks
- * The auto-update only fires when the UPDATE is routed through
- * Drizzle. UPDATEs executed directly in SQL (migrations, maintenance
- * scripts, psql sessions) will NOT touch this column.
- *
- * If a stronger guarantee is required, add a `BEFORE UPDATE` trigger
- * on the corresponding table.
+ * Updates written in plain SQL don't change it.
  *
  * @author Nicolas Rengifo
  */
@@ -104,9 +89,7 @@ export const tsUpdated = (name: string) =>
     .$onUpdate(() => sql`now()`);
 
 /**
- * Standard audit timestamps to spread into table definitions.
- *
- * Includes `created_at` and `updated_at`.
+ * The `created_at` and `updated_at` columns of a table.
  *
  * @example
  * ```ts

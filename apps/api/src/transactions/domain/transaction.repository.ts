@@ -5,9 +5,9 @@ import type { TransactionAlreadyFinalizedError } from "./transaction-already-fin
 
 export const TRANSACTION_REPOSITORY = Symbol("TRANSACTION_REPOSITORY");
 
-/** It has no status because a transaction always starts as `PENDING`. */
+/** Data of a transaction that isn't saved yet. */
 export interface NewTransaction {
-  /** Identifies the payment attempt, so sending it twice doesn't charge twice. */
+  /** Identifies the payment attempt. */
   idempotencyKey: string;
   reference: string;
   productId: string;
@@ -66,8 +66,8 @@ export interface TransactionRepository {
    * Saves the final status and updates the delivery: confirmed if it was approved, or cancelled.
    *
    * @param transaction - Already finalized with `Transaction.finalize`.
-   * @returns The saved transaction, or `TransactionAlreadyFinalizedError`, changing nothing, if
-   * another request finalized it first.
+   * @returns The saved transaction, or `TransactionAlreadyFinalizedError` if another request
+   * finalized it first.
    * @author Nicolas Rengifo
    */
   saveFinalized(

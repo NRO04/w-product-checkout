@@ -52,21 +52,21 @@ class Err<E> {
   }
 }
 
-/** The outcome of an operation that can fail in a way the caller is expected to handle. */
+/** Result of an operation with expected errors. */
 export type Result<T, E> = Ok<T> | Err<E>;
 
 /**
  * Creates a successful result.
  *
- * @param value - What the operation got.
+ * @param value - Value of the operation.
  * @author Nicolas Rengifo
  */
 export const ok = <T>(value: T): Ok<T> => new Ok(value);
 
 /**
- * Creates a failed result, for errors that the caller is expected to handle.
+ * Creates a failed result.
  *
- * @param error - Why it failed.
+ * @param error - Reason of the failure.
  * @author Nicolas Rengifo
  */
 export const err = <E>(error: E): Err<E> => new Err(error);

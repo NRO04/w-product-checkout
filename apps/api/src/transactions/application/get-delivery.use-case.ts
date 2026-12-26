@@ -12,10 +12,10 @@ export class GetDeliveryUseCase {
   ) {}
 
   /**
-   * Gets the delivery of a transaction, as it was last saved.
+   * Gets the delivery of a transaction.
    *
    * @remarks
-   * It doesn't check the payment. `GetTransactionUseCase` does, and that updates the delivery too.
+   * It doesn't ask the gateway. `GetTransactionUseCase` updates the payment and the delivery.
    *
    * @param transactionId - Id of the transaction.
    * @returns The delivery, or `TransactionNotFoundError`.

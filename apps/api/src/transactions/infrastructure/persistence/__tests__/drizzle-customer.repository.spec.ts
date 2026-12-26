@@ -6,7 +6,7 @@ import type { Customer } from "../../../domain/customer";
 import { DrizzleCustomerRepository } from "../drizzle-customer.repository";
 
 describe("DrizzleCustomerRepository", () => {
-  // An in-memory Postgres, so the real migrations and queries run without Docker.
+  // In-memory Postgres with the real migrations.
   const db = drizzle();
   const repository = new DrizzleCustomerRepository(db as unknown as NodePgDatabase);
   const customer: Customer = {

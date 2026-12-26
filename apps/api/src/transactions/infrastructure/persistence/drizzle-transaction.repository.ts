@@ -55,10 +55,9 @@ export class DrizzleTransactionRepository implements TransactionRepository {
     delivery,
     ...newTransaction
   }: NewTransaction): Promise<CreatedTransaction> {
-    // The transaction and its delivery are one thing, so they're never saved separately. Inside a
-    // unit of work this is a savepoint of its transaction.
+    // Inside a unit of work, this is a savepoint.
     const transaction = await this.db.transaction(async (tx) => {
-      // If the same key is being saved right now, this waits for it to finish.
+      // Waits if another request is saving the same key.
       const [row] = await tx
         .insert(transactionsTable)
         .values({
@@ -117,8 +116,7 @@ export class DrizzleTransactionRepository implements TransactionRepository {
     const { id, status, statusReason, finalizedAt } = transaction;
 
     return this.db.transaction(async (tx) => {
-      // Two requests can finalize it at once. The second one waits here for the first, and then
-      // it's no longer pending.
+      // If two requests finalize it at once, the second one no longer finds it pending.
       const [row] = await tx
         .update(transactionsTable)
         .set({ status, statusReason, finalizedAt })

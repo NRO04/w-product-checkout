@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { type Transaction, TransactionStatus } from "../../../domain/transaction";
 
-/** Doesn't include the customer or the address: there's no login to know who is asking. */
+/** Leaves out the customer and the address, because the endpoint is public. */
 export const transactionResponseSchema = z
   .object({
     id: z.uuid(),

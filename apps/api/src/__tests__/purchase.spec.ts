@@ -28,7 +28,7 @@ const purchase = {
   acceptance: { termsToken: "terms-token", personalDataToken: "personal-data-token" },
 };
 
-/** The whole API with its real modules and queries. Only the gateway's answers are fake. */
+/** Runs the whole API with a fake payment gateway. */
 describe("Purchase", () => {
   const originalEnv = process.env;
   const db = drizzle();

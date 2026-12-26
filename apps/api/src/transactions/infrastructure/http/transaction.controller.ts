@@ -48,7 +48,7 @@ export class TransactionController {
    * `POST /transactions`: buys a product and charges the card.
    *
    * @param idempotencyKey - UUID of the payment attempt, from the `Idempotency-Key` header.
-   * @param body - The purchase. It has no amounts, because the API calculates them.
+   * @param body - The purchase.
    * @returns 201 with the new transaction, or 200 with the saved one if the key was already used.
    * @throws HttpException - 404 `PRODUCT_NOT_FOUND` or 409 `INSUFFICIENT_STOCK`.
    * @author Nicolas Rengifo
@@ -89,7 +89,7 @@ export class TransactionController {
   }
 
   /**
-   * `GET /transactions/:id`: gets a transaction. Repeat it while the status is `PENDING`.
+   * `GET /transactions/:id`: gets a transaction with the latest status of its payment.
    *
    * @returns 200 with the transaction.
    * @throws NotFoundException - 404 `TRANSACTION_NOT_FOUND` if it doesn't exist.

@@ -17,12 +17,12 @@ export class FinalizeTransactionUseCase {
    * Saves the result of a payment, and returns the units to the stock if it failed.
    *
    * @remarks
-   * Repeating it is safe: a transaction that already has a final status stays the same.
+   * A transaction that already has a final status stays the same.
    *
    * @param transaction - The transaction to finalize.
    * @param outcome - Final status and its reason.
-   * @returns The transaction with the result that counts: the first one that was saved.
-   * @throws TransactionNotFoundError - If it isn't saved anymore.
+   * @returns The transaction with the first result that was saved.
+   * @throws TransactionNotFoundError - If it doesn't exist.
    * @author Nicolas Rengifo
    */
   async execute(
@@ -48,7 +48,7 @@ export class FinalizeTransactionUseCase {
     return saved.ok ? saved.value : this.getCurrent(transaction.id);
   }
 
-  /** Another request finalized it first, so its result is the one that counts. */
+  /** Gets the result that another request saved first. */
   private async getCurrent(id: string): Promise<Transaction> {
     const current = await this.transactions.findById(id);
 

@@ -26,7 +26,7 @@ export class GetCheckoutSummaryUseCase {
    * Gets what a purchase would cost.
    *
    * @remarks
-   * It doesn't reserve the stock: it's checked again when the transaction is created.
+   * The stock isn't reserved.
    *
    * @param input - Product and quantity, greater than zero.
    * @returns The summary, `ProductNotFoundError`, or `InsufficientStockError`.

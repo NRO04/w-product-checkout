@@ -2,7 +2,7 @@ import { err, ok, type Result } from "../../shared/result";
 import { DeliveryStatus } from "./delivery";
 import { TransactionAlreadyFinalizedError } from "./transaction-already-finalized.error";
 
-/** Much longer than a charge can take, so one that's still on its way is never given up. */
+/** Maximum time for a charge to appear in the gateway. */
 const CHARGE_WINDOW_IN_MS = 5 * 60_000;
 
 export const TransactionStatus = {
@@ -16,7 +16,7 @@ export const TransactionStatus = {
 export type TransactionStatus = (typeof TransactionStatus)[keyof typeof TransactionStatus];
 export type FinalTransactionStatus = Exclude<TransactionStatus, typeof TransactionStatus.PENDING>;
 
-/** Copied from the checkout summary, so later price changes don't affect past sales. */
+/** Amounts at the time of the purchase. */
 export interface TransactionAmounts {
   currency: string;
   unitPriceInCents: number;
@@ -25,7 +25,7 @@ export interface TransactionAmounts {
   totalInCents: number;
 }
 
-/** What's safe to keep about the card. The number never reaches the API. */
+/** Card details without the full number. */
 export interface TransactionCard {
   brand: string;
   lastFour: string;
@@ -34,7 +34,7 @@ export interface TransactionCard {
 
 export interface TransactionProps {
   id: string;
-  /** How the payment gateway knows this purchase. */
+  /** Identifies the purchase in the payment gateway. */
   reference: string;
   productId: string;
   quantity: number;
@@ -91,7 +91,7 @@ export class Transaction {
   }
 
   /**
-   * Checks if it's too late for a charge that the gateway doesn't have to arrive.
+   * Checks if the time for the charge to appear in the gateway is over.
    *
    * @param now - Current date.
    * @returns `true` when more than 5 minutes have passed since the purchase.
@@ -104,8 +104,7 @@ export class Transaction {
   /**
    * Checks if its units have to go back to the stock.
    *
-   * @returns `true` when the payment finished without being approved. While it's pending, the units
-   * stay on hold.
+   * @returns `true` when the payment finished without being approved.
    * @author Nicolas Rengifo
    */
   shouldReturnStock(): boolean {
@@ -133,7 +132,7 @@ export class Transaction {
    * Applies the result of the payment. A transaction leaves `PENDING` only once.
    *
    * @param outcome - Final status, its reason and when it happened.
-   * @returns A new transaction, leaving this one as it was, or `TransactionAlreadyFinalizedError`.
+   * @returns A new transaction, or `TransactionAlreadyFinalizedError`.
    * @author Nicolas Rengifo
    */
   finalize(outcome: PaymentOutcome): Result<Transaction, TransactionAlreadyFinalizedError> {

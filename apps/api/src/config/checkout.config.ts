@@ -1,8 +1,7 @@
 import { registerAs } from "@nestjs/config";
 import { z } from "zod";
 
-// Environment variables are always text. Not using z.coerce.number() because it
-// turns an empty variable into 0, which would silently make the fee free.
+// z.coerce.number() would turn an empty variable into a fee of 0.
 const cents = z
   .string()
   .regex(/^\d+$/, "must be a whole number of cents")

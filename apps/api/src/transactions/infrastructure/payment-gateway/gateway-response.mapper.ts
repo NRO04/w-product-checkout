@@ -41,8 +41,8 @@ export function toPayment(
  * Reads the response of a search.
  *
  * @param response - `null` when there was no answer.
- * @returns The first payment, `null` only if the list is empty, or `PaymentGatewayUnavailableError`,
- * because any other answer leaves the doubt.
+ * @returns The first payment, `null` if the list is empty, or `PaymentGatewayUnavailableError` for
+ * any other answer.
  * @author Nicolas Rengifo
  */
 export function toFirstPayment(
@@ -71,7 +71,7 @@ function toGatewayPayment({
  * Gets why the gateway rejected a charge.
  *
  * @param body - Body of the response.
- * @returns A text for the customer, so problems with our own keys aren't explained here.
+ * @returns The validation messages, or a generic text if there are none.
  * @author Nicolas Rengifo
  */
 export function toReason(body: unknown): string {
@@ -81,7 +81,7 @@ export function toReason(body: unknown): string {
   return messages.join(". ") || "The payment couldn't be processed";
 }
 
-/** The gateway nests them when the invalid field is inside another one, like the card token. */
+/** The messages are nested when the invalid field is inside another one. */
 function collectMessages(value: unknown): string[] {
   if (typeof value === "string") {
     return [value];

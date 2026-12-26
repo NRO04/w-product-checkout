@@ -19,7 +19,6 @@ export class GetProductUseCase {
   async execute(id: string): Promise<Result<Product, ProductNotFoundError>> {
     const product = await this.products.findById(id);
 
-    // An inactive product is hidden from the store, so it's treated as missing.
     if (!product?.isActive) {
       return err(new ProductNotFoundError(id));
     }
