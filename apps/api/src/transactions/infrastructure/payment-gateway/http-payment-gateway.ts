@@ -1,9 +1,8 @@
 import { createHash } from "node:crypto";
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { ConfigType } from "@nestjs/config";
-import { z } from "zod";
 import { paymentGatewayConfig } from "../../../config/payment-gateway.config";
-import { err, ok, type Result } from "../../../shared/result";
+import { err, type Result } from "../../../shared/result";
 import {
   type ChargeRequest,
   type GatewayPayment,
@@ -11,20 +10,9 @@ import {
   PaymentGatewayUnavailableError,
   PaymentRejectedError,
 } from "../../domain/payment-gateway";
+import { type GatewayResponse, toPayment, toReason } from "./gateway-response.mapper";
 
 const TIMEOUT_IN_MS = 15_000;
-
-const paymentSchema = z.object({
-  data: z.object({
-    id: z.string().min(1),
-    status: z.enum(["PENDING", "APPROVED", "DECLINED", "VOIDED", "ERROR"]),
-    status_message: z.string().nullish(),
-  }),
-});
-
-const validationErrorSchema = z.object({
-  error: z.object({ messages: z.record(z.string(), z.unknown()) }),
-});
 
 @Injectable()
 export class HttpPaymentGateway implements PaymentGateway {
@@ -101,42 +89,4 @@ export class HttpPaymentGateway implements PaymentGateway {
       return null;
     }
   }
-}
-
-interface GatewayResponse {
-  status: number;
-  body: unknown;
-}
-
-function toPayment(
-  response: GatewayResponse | null,
-): Result<GatewayPayment, PaymentGatewayUnavailableError> {
-  const payment = paymentSchema.safeParse(response?.body);
-
-  if (!payment.success) {
-    return err(new PaymentGatewayUnavailableError());
-  }
-
-  const { id, status, status_message: reason } = payment.data.data;
-
-  return ok({ id, status, reason: reason ?? null });
-}
-
-/** The customer sees it, so problems with our own keys aren't explained here. */
-function toReason(body: unknown): string {
-  const parsed = validationErrorSchema.safeParse(body);
-  const messages = parsed.success ? collectMessages(parsed.data.error.messages) : [];
-
-  return messages.join(". ") || "The payment couldn't be processed";
-}
-
-/** The gateway nests them when the invalid field is inside another one, like the card token. */
-function collectMessages(value: unknown): string[] {
-  if (typeof value === "string") {
-    return [value];
-  }
-
-  return typeof value === "object" && value !== null
-    ? Object.values(value).flatMap(collectMessages)
-    : [];
 }
