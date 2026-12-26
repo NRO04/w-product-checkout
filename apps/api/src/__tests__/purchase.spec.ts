@@ -10,7 +10,7 @@ import request from "supertest";
 import type { App } from "supertest/types";
 import { AppModule } from "../app.module";
 import { productsTable, transactionsTable } from "../database/schema";
-import { apiVersioning } from "../shared/http/api-versioning";
+import { setUpHttp } from "../shared/http/set-up-http";
 import { PendingTransactionsJob } from "../transactions/infrastructure/scheduling/pending-transactions.job";
 
 const PRODUCT_ID = "0199c0de-0000-7000-8000-000000000001";
@@ -58,7 +58,7 @@ describe("Purchase", () => {
       .compile();
 
     app = module.createNestApplication();
-    app.enableVersioning(apiVersioning);
+    setUpHttp(app);
     await app.init();
   }, 30_000);
 
@@ -223,6 +223,27 @@ describe("Purchase", () => {
     expect(purchased.headers["x-ratelimit-limit"]).toBe("10");
     expect(products.headers["x-ratelimit-limit"]).toBe("100");
     expect(health.headers).not.toHaveProperty("x-ratelimit-limit");
+  });
+
+  it("responds 503 and doesn't charge when the database can't be reached", async () => {
+    const error = Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+    jest.spyOn(db, "transaction").mockRejectedValue(error);
+
+    const response = await buy().expect(503);
+
+    expect(response.body.error.code).toBe("SERVICE_UNAVAILABLE");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("gives an id to a request that can't be read", async () => {
+    const response = await request(app.getHttpServer())
+      .post("/v1/transactions")
+      .set("Content-Type", "application/json")
+      .send("{")
+      .expect(400);
+
+    expect(response.headers["x-request-id"]).toBe(response.body.meta.requestId);
+    expect(response.body.meta.requestId).toEqual(expect.any(String));
   });
 
   it("doesn't charge when there aren't enough units", async () => {

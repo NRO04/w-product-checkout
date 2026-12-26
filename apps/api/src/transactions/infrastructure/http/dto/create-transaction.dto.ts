@@ -1,7 +1,14 @@
 import { z } from "zod";
 import { MAX_UNITS_PER_PURCHASE } from "../../../../checkout/domain/max-units-per-purchase";
 
-const text = (maxLength: number) => z.string().trim().min(1).max(maxLength);
+const text = (maxLength: number) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(maxLength)
+    // Postgres can't save it.
+    .refine((value) => !value.includes("\0"), "must not contain null characters");
 
 const customerSchema = z
   .object({

@@ -8,9 +8,7 @@ import type { z } from "zod";
 import { AppModule } from "../app.module";
 import { checkoutSummaryResponseSchema } from "../checkout/infrastructure/http/dto/checkout-summary-response.dto";
 import { productResponseSchema } from "../products/infrastructure/http/dto/product-response.dto";
-import { setUpApiDocs } from "../shared/http/api-docs";
-import { apiVersioning } from "../shared/http/api-versioning";
-import { secureApp } from "../shared/http/secure-app";
+import { setUpHttp } from "../shared/http/set-up-http";
 import { createTransactionSchema } from "../transactions/infrastructure/http/dto/create-transaction.dto";
 import { deliveryResponseSchema } from "../transactions/infrastructure/http/dto/delivery-response.dto";
 import { transactionResponseSchema } from "../transactions/infrastructure/http/dto/transaction-response.dto";
@@ -37,9 +35,7 @@ describe("API docs", () => {
       .compile();
 
     app = module.createNestApplication();
-    secureApp(app);
-    app.enableVersioning(apiVersioning);
-    setUpApiDocs(app);
+    setUpHttp(app);
     await app.init();
 
     const response = await request(app.getHttpServer()).get("/docs-json").expect(200);
