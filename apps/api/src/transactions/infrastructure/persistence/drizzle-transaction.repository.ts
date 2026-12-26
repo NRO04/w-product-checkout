@@ -5,7 +5,7 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { deliveriesTable, transactionsTable } from "../../../database/schema";
 import { err, ok, type Result } from "../../../shared/result";
 import type { DeliverySummary } from "../../domain/delivery";
-import type { Transaction } from "../../domain/transaction";
+import { type Transaction, TransactionStatus } from "../../domain/transaction";
 import { TransactionAlreadyFinalizedError } from "../../domain/transaction-already-finalized.error";
 import type {
   CreatedTransaction,
@@ -122,7 +122,12 @@ export class DrizzleTransactionRepository implements TransactionRepository {
       const [row] = await tx
         .update(transactionsTable)
         .set({ status, statusReason, finalizedAt })
-        .where(and(eq(transactionsTable.id, id), eq(transactionsTable.status, "PENDING")))
+        .where(
+          and(
+            eq(transactionsTable.id, id),
+            eq(transactionsTable.status, TransactionStatus.PENDING),
+          ),
+        )
         .returning();
 
       if (!row) {
@@ -131,7 +136,7 @@ export class DrizzleTransactionRepository implements TransactionRepository {
 
       await tx
         .update(deliveriesTable)
-        .set({ status: status === "APPROVED" ? "CONFIRMED" : "CANCELLED" })
+        .set({ status: transaction.getDeliveryStatus() })
         .where(eq(deliveriesTable.transactionId, id));
 
       return ok(toTransaction(row));

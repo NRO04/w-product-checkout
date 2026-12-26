@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { err, ok, type Result } from "../../shared/result";
 import type { PaymentGateway } from "../domain/payment-gateway";
 import { PAYMENT_GATEWAY } from "../domain/payment-gateway";
-import type { Transaction } from "../domain/transaction";
+import { type Transaction, TransactionStatus } from "../domain/transaction";
 import { TransactionNotFoundError } from "../domain/transaction-not-found.error";
 import type { TransactionRepository } from "../domain/transaction.repository";
 import { TRANSACTION_REPOSITORY } from "../domain/transaction.repository";
@@ -58,7 +58,7 @@ export class GetTransactionUseCase {
       ? transaction
       : await this.transactions.saveGatewayTransactionId(id, paymentId);
 
-    return status === "PENDING"
+    return status === TransactionStatus.PENDING
       ? current
       : this.finalizeTransaction.execute(current, { status, reason });
   }
@@ -67,7 +67,7 @@ export class GetTransactionUseCase {
   private async giveUpIfLate(transaction: Transaction): Promise<Transaction> {
     return transaction.isChargeWindowOver(new Date())
       ? this.finalizeTransaction.execute(transaction, {
-          status: "ERROR",
+          status: TransactionStatus.ERROR,
           reason: "The payment didn't reach the gateway, so nothing was charged",
         })
       : transaction;
