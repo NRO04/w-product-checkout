@@ -4,7 +4,7 @@ Storefront of the product checkout, built with React, Vite and TypeScript.
 
 ## Run it
 
-From the repository root:
+Copy `.env.example` to `.env`. Then, from the repository root:
 
 ```bash
 pnpm install
