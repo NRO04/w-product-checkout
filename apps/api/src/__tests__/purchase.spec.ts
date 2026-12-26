@@ -9,6 +9,7 @@ import request from "supertest";
 import type { App } from "supertest/types";
 import { AppModule } from "../app.module";
 import { productsTable, transactionsTable } from "../database/schema";
+import { apiVersioning } from "../shared/http/api-versioning";
 
 const PRODUCT_ID = "0199c0de-0000-7000-8000-000000000001";
 
@@ -52,6 +53,7 @@ describe("Purchase", () => {
       .compile();
 
     app = module.createNestApplication();
+    app.enableVersioning(apiVersioning);
     await app.init();
   }, 30_000);
 
@@ -88,19 +90,19 @@ describe("Purchase", () => {
 
   const buy = (idempotencyKey: string = randomUUID()) =>
     request(app.getHttpServer())
-      .post("/transactions")
+      .post("/v1/transactions")
       .set("Idempotency-Key", idempotencyKey)
       .send(purchase);
 
   const getStock = async () => {
-    const response = await request(app.getHttpServer()).get(`/products/${PRODUCT_ID}`);
+    const response = await request(app.getHttpServer()).get(`/v1/products/${PRODUCT_ID}`);
 
     return response.body.data.stock;
   };
 
   const getDeliveryStatus = async (transactionId: string) => {
     const response = await request(app.getHttpServer()).get(
-      `/transactions/${transactionId}/delivery`,
+      `/v1/transactions/${transactionId}/delivery`,
     );
 
     return response.body.data.status;
@@ -118,11 +120,15 @@ describe("Purchase", () => {
     await expect(getStock()).resolves.toBe(3);
 
     gatewayResponds(status);
-    const finished = await request(app.getHttpServer()).get(`/transactions/${id}`).expect(200);
+    const finished = await request(app.getHttpServer()).get(`/v1/transactions/${id}`).expect(200);
 
     expect(finished.body.data).toMatchObject({ id, status });
     await expect(getDeliveryStatus(id)).resolves.toBe(delivery);
     await expect(getStock()).resolves.toBe(stock);
+  });
+
+  it("responds 404 without the version in the url", async () => {
+    await request(app.getHttpServer()).get("/products").expect(404);
   });
 
   it("charges once when the same purchase is sent twice", async () => {
@@ -167,7 +173,7 @@ describe("Purchase", () => {
       .where(eq(transactionsTable.id, id));
 
     fetchMock.mockImplementation(async () => Response.json({ data: payments }));
-    const finished = await request(app.getHttpServer()).get(`/transactions/${id}`).expect(200);
+    const finished = await request(app.getHttpServer()).get(`/v1/transactions/${id}`).expect(200);
 
     expect(finished.body.data).toMatchObject({ id, status: expected.status });
     await expect(getDeliveryStatus(id)).resolves.toBe(expected.delivery);

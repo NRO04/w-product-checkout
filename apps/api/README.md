@@ -17,13 +17,22 @@ pnpm --filter api start:dev
 
 The API listens on `http://localhost:3000`. Set `PORT` to change it.
 
+## Versions
+
+The version goes in the URL, like `/v1/products`. Everything is version 1 for now, except `/health`,
+which doesn't have one.
+
+If a change breaks what the clients already use, like removing a field, that endpoint gets a
+`@Version("2")` next to the old one and the rest stay in version 1. Adding an endpoint or an optional
+field doesn't need a new version.
+
 ## How a purchase is resolved
 
 The units leave the stock **before** charging the card, and they go back if the payment fails. If
 they left after the payment, two people could pay for the same last unit and one of them would need
 a refund.
 
-A purchase starts as `PENDING`. Each `GET /transactions/:id` asks the gateway how the payment is
+A purchase starts as `PENDING`. Each `GET /v1/transactions/:id` asks the gateway how the payment is
 going, so the client only has to repeat it every few seconds until the status changes:
 
 | What the gateway says          | Status                          | Units             |
