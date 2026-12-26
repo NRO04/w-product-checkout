@@ -11,7 +11,7 @@ import type { Customer } from "../domain/customer";
 import type { Delivery } from "../domain/delivery";
 import type { PaymentAcceptance, PaymentGateway } from "../domain/payment-gateway";
 import { PAYMENT_GATEWAY } from "../domain/payment-gateway";
-import type { Transaction } from "../domain/transaction";
+import { type Transaction, TransactionStatus } from "../domain/transaction";
 import type {
   CreatedTransaction,
   NewTransaction,
@@ -125,7 +125,7 @@ export class CreateTransactionUseCase {
       const { id, status, reason } = charged.value;
       const saved = await this.transactions.saveGatewayTransactionId(transaction.id, id);
 
-      return status === "PENDING"
+      return status === TransactionStatus.PENDING
         ? saved
         : this.finalizeTransaction.execute(saved, { status, reason });
     }
@@ -133,7 +133,10 @@ export class CreateTransactionUseCase {
     if (charged.error.code === "PAYMENT_REJECTED") {
       const { reason } = charged.error;
 
-      return this.finalizeTransaction.execute(transaction, { status: "ERROR", reason });
+      return this.finalizeTransaction.execute(transaction, {
+        status: TransactionStatus.ERROR,
+        reason,
+      });
     }
 
     // Without an answer the card may have been charged, so it can't be marked as failed.

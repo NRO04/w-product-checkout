@@ -23,12 +23,10 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       return null;
     }
 
-    const finalStatus = transaction.status === "APPROVED" ? "CONFIRMED" : "CANCELLED";
-
     return {
       id: `delivery-of-${transactionId}`,
       transactionId,
-      status: transaction.isPending() ? "PENDING" : finalStatus,
+      status: transaction.getDeliveryStatus(),
     };
   }
 

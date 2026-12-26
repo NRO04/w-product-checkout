@@ -43,4 +43,14 @@ describe("Transaction", () => {
   ] as const)("when it's $status, shouldReturnStock is $expected", ({ status, expected }) => {
     expect(buildTransaction({ status }).shouldReturnStock()).toBe(expected);
   });
+
+  it.each([
+    { status: "PENDING", expected: "PENDING" },
+    { status: "APPROVED", expected: "CONFIRMED" },
+    { status: "DECLINED", expected: "CANCELLED" },
+    { status: "VOIDED", expected: "CANCELLED" },
+    { status: "ERROR", expected: "CANCELLED" },
+  ] as const)("when it's $status, its delivery is $expected", ({ status, expected }) => {
+    expect(buildTransaction({ status }).getDeliveryStatus()).toBe(expected);
+  });
 });

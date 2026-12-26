@@ -1,16 +1,11 @@
 import { sql } from "drizzle-orm";
 import { char, check, index, integer, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { TransactionStatus } from "../../transactions/domain/transaction";
 import { cents, timestamps, timestamptz, uuidFk, uuidv7Pk } from "./_shared/helpers";
 import { customersTable } from "./customers.table";
 import { productsTable } from "./products.table";
 
-export const transactionStatusEnum = pgEnum("transaction_status", [
-  "PENDING",
-  "APPROVED",
-  "DECLINED",
-  "VOIDED",
-  "ERROR",
-]);
+export const transactionStatusEnum = pgEnum("transaction_status", TransactionStatus);
 
 export const transactionsTable = pgTable(
   "transactions",
@@ -25,7 +20,7 @@ export const transactionsTable = pgTable(
     idempotencyKey: uuid("idempotency_key").notNull().unique(),
     reference: text().notNull().unique(),
     gatewayTransactionId: text("gateway_transaction_id").unique(),
-    status: transactionStatusEnum().notNull().default("PENDING"),
+    status: transactionStatusEnum().notNull().default(TransactionStatus.PENDING),
     statusReason: text("status_reason"),
     quantity: integer().notNull(),
     currency: char({ length: 3 }).notNull(),

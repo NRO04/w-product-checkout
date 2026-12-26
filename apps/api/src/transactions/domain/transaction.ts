@@ -1,11 +1,20 @@
 import { err, ok, type Result } from "../../shared/result";
+import { DeliveryStatus } from "./delivery";
 import { TransactionAlreadyFinalizedError } from "./transaction-already-finalized.error";
 
 /** Much longer than a charge can take, so one that's still on its way is never given up. */
 const CHARGE_WINDOW_IN_MS = 5 * 60_000;
 
-export type FinalTransactionStatus = "APPROVED" | "DECLINED" | "VOIDED" | "ERROR";
-export type TransactionStatus = "PENDING" | FinalTransactionStatus;
+export const TransactionStatus = {
+  PENDING: "PENDING",
+  APPROVED: "APPROVED",
+  DECLINED: "DECLINED",
+  VOIDED: "VOIDED",
+  ERROR: "ERROR",
+} as const;
+
+export type TransactionStatus = (typeof TransactionStatus)[keyof typeof TransactionStatus];
+export type FinalTransactionStatus = Exclude<TransactionStatus, typeof TransactionStatus.PENDING>;
 
 /** Copied from the checkout summary, so later price changes don't affect past sales. */
 export interface TransactionAmounts {
@@ -78,7 +87,7 @@ export class Transaction {
    * @author Nicolas Rengifo
    */
   isPending(): boolean {
-    return this.status === "PENDING";
+    return this.status === TransactionStatus.PENDING;
   }
 
   /**
@@ -100,7 +109,24 @@ export class Transaction {
    * @author Nicolas Rengifo
    */
   shouldReturnStock(): boolean {
-    return !this.isPending() && this.status !== "APPROVED";
+    return !this.isPending() && this.status !== TransactionStatus.APPROVED;
+  }
+
+  /**
+   * Gets the status that its delivery must have.
+   *
+   * @returns `CONFIRMED` if the payment was approved, `CANCELLED` if it failed, or `PENDING` until it
+   * finishes.
+   * @author Nicolas Rengifo
+   */
+  getDeliveryStatus(): DeliveryStatus {
+    if (this.isPending()) {
+      return DeliveryStatus.PENDING;
+    }
+
+    return this.status === TransactionStatus.APPROVED
+      ? DeliveryStatus.CONFIRMED
+      : DeliveryStatus.CANCELLED;
   }
 
   /**

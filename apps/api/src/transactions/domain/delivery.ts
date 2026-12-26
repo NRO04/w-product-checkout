@@ -1,4 +1,10 @@
-export type DeliveryStatus = "PENDING" | "CONFIRMED" | "CANCELLED";
+export const DeliveryStatus = {
+  PENDING: "PENDING",
+  CONFIRMED: "CONFIRMED",
+  CANCELLED: "CANCELLED",
+} as const;
+
+export type DeliveryStatus = (typeof DeliveryStatus)[keyof typeof DeliveryStatus];
 
 /** Where a purchase has to be sent. */
 export interface Delivery {
