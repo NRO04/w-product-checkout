@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { deliveriesTable, transactionsTable } from "../../../database/schema";
 import { err, ok, type Result } from "../../../shared/result";
+import type { DeliverySummary } from "../../domain/delivery";
 import type { Transaction } from "../../domain/transaction";
 import { TransactionAlreadyFinalizedError } from "../../domain/transaction-already-finalized.error";
 import type {
@@ -33,6 +34,19 @@ export class DrizzleTransactionRepository implements TransactionRepository {
       .where(eq(transactionsTable.idempotencyKey, idempotencyKey));
 
     return row ? toTransaction(row) : null;
+  }
+
+  async findDelivery(transactionId: string): Promise<DeliverySummary | null> {
+    const [delivery] = await this.db
+      .select({
+        id: deliveriesTable.id,
+        transactionId: deliveriesTable.transactionId,
+        status: deliveriesTable.status,
+      })
+      .from(deliveriesTable)
+      .where(eq(deliveriesTable.transactionId, transactionId));
+
+    return delivery ?? null;
   }
 
   async create({

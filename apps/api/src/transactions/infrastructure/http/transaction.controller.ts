@@ -11,9 +11,12 @@ import {
 import type { Response } from "express";
 import { toCheckoutHttpException } from "../../../checkout/infrastructure/http/checkout-http-exception";
 import { CreateTransactionUseCase } from "../../application/create-transaction.use-case";
+import { GetDeliveryUseCase } from "../../application/get-delivery.use-case";
 import { GetTransactionUseCase } from "../../application/get-transaction.use-case";
 import type { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { createTransactionSchema } from "./dto/create-transaction.dto";
+import type { DeliveryResponseDto } from "./dto/delivery-response.dto";
+import { toDeliveryResponse } from "./dto/delivery-response.dto";
 import type { TransactionParamsDto } from "./dto/transaction-params.dto";
 import { transactionParamsSchema } from "./dto/transaction-params.dto";
 import type { TransactionResponseDto } from "./dto/transaction-response.dto";
@@ -25,6 +28,7 @@ export class TransactionController {
   constructor(
     private readonly createTransaction: CreateTransactionUseCase,
     private readonly getTransaction: GetTransactionUseCase,
+    private readonly getDelivery: GetDeliveryUseCase,
   ) {}
 
   /**
@@ -72,5 +76,25 @@ export class TransactionController {
     }
 
     return toTransactionResponse(result.value);
+  }
+
+  /**
+   * `GET /transactions/:id/delivery`: gets the status of the delivery, without the address.
+   *
+   * @returns 200 with the delivery.
+   * @throws NotFoundException - 404 `TRANSACTION_NOT_FOUND` if the transaction doesn't exist.
+   * @author Nicolas Rengifo
+   */
+  @Get(":id/delivery")
+  async getDeliveryById(
+    @Param({ schema: transactionParamsSchema }) { id }: TransactionParamsDto,
+  ): Promise<DeliveryResponseDto> {
+    const result = await this.getDelivery.execute(id);
+
+    if (!result.ok) {
+      throw new NotFoundException(result.error.message, { errorCode: result.error.code });
+    }
+
+    return toDeliveryResponse(result.value);
   }
 }

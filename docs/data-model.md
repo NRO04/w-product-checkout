@@ -155,6 +155,15 @@ things to different places.
 I considered storing the customer here too, with a composite foreign key to the transaction. It
 would repeat something the transaction already knows, so `transaction_id` is enough.
 
+It doesn't have its own repository. A delivery is created with its transaction and only changes with
+the payment, so the transactions repository saves both. If it had more steps later, like being
+shipped or delivered, I'd give it its own.
+
+`GET /transactions/:id/delivery` returns its status, but not the address, because there's no login to
+know who is asking. For the same reason, there's no way to list the deliveries of a customer: anyone
+could type someone else's email. It only reads what's saved: asking the gateway about the payment is
+the job of `GET /transactions/:id`.
+
 ### Keys and indexes
 
 IDs are UUIDv7. They can't be guessed like a sequential number, and they still sort by creation

@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { CheckoutModule } from "../checkout/checkout.module";
 import { CreateTransactionUseCase } from "./application/create-transaction.use-case";
 import { FinalizeTransactionUseCase } from "./application/finalize-transaction.use-case";
+import { GetDeliveryUseCase } from "./application/get-delivery.use-case";
 import { GetTransactionUseCase } from "./application/get-transaction.use-case";
 import { UNIT_OF_WORK } from "./application/unit-of-work";
 import { PAYMENT_GATEWAY } from "./domain/payment-gateway";
@@ -17,6 +18,7 @@ import { DrizzleUnitOfWork } from "./infrastructure/persistence/drizzle-unit-of-
     CreateTransactionUseCase,
     FinalizeTransactionUseCase,
     GetTransactionUseCase,
+    GetDeliveryUseCase,
     { provide: TRANSACTION_REPOSITORY, useClass: DrizzleTransactionRepository },
     { provide: UNIT_OF_WORK, useClass: DrizzleUnitOfWork },
     { provide: PAYMENT_GATEWAY, useClass: HttpPaymentGateway },
