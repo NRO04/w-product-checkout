@@ -125,6 +125,7 @@ describe("TransactionController", () => {
 
     it.each([
       { field: "quantity", payload: { ...body, quantity: 0 } },
+      { field: "quantity", payload: { ...body, quantity: 11 } },
       { field: "quantity", payload: { ...body, quantity: "2" } },
       { field: "productId", payload: { ...body, productId: "abc" } },
       {
