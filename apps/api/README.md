@@ -44,6 +44,17 @@ the units never go back twice.
 page and nobody asks again, it stays `PENDING` with its units on hold. In production, the webhooks of
 the gateway would cover that case, together with a scheduled job that checks the old ones.
 
+## Security
+
+- **Security headers:** Nest adds them to every response, errors included. The API only sends JSON, so
+  its content security policy blocks everything.
+- **CORS:** only the websites in `CORS_ALLOWED_ORIGINS` can call the API from a browser. It's a list
+  of origins separated by commas, without a path or a final slash, and the API doesn't start if one
+  of them is wrong. By default it allows `http://localhost:5173`, so set it when you deploy.
+- **Card data:** the number and the CVC never reach the API. The browser exchanges them for a token.
+
+HTTPS isn't handled here: it has to come from whatever is in front of the API.
+
 ## Test it
 
 ```bash
