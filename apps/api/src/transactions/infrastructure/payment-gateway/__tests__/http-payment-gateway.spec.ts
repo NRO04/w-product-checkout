@@ -98,6 +98,20 @@ describe("HttpPaymentGateway", () => {
       );
     });
 
+    it.each([
+      { status: 401, level: "error" },
+      { status: 403, level: "error" },
+      { status: 422, level: "warn" },
+    ] as const)("logs a $status with the level $level", async ({ status, level }) => {
+      const log = jest.spyOn(Logger.prototype, level);
+      respond(status, { error: { type: "UNKNOWN" } });
+
+      await gateway.charge(charge);
+
+      expect(log).toHaveBeenCalledTimes(1);
+      expect(log.mock.calls[0]?.[0]).toContain(`POST /transactions responded ${status}`);
+    });
+
     it.each([408, 500, 503])("is unavailable when the gateway responds %d", async (status) => {
       respond(status, { error: { type: "UNKNOWN" } });
 
