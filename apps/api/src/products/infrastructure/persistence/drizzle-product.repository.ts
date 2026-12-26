@@ -37,13 +37,13 @@ export class DrizzleProductRepository implements ProductRepository {
 
   async takeStock(id: string, quantity: number): Promise<boolean> {
     // The check and the change are one query, so two buyers can't take the same unit.
-    const taken = await this.db
+    const updatedRows = await this.db
       .update(productsTable)
       .set({ stock: sql`${productsTable.stock} - ${quantity}` })
       .where(and(eq(productsTable.id, id), gte(productsTable.stock, quantity)))
       .returning({ id: productsTable.id });
 
-    return taken.length > 0;
+    return updatedRows.length > 0;
   }
 
   async returnStock(id: string, quantity: number): Promise<void> {
