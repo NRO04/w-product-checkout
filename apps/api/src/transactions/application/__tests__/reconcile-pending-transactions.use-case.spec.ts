@@ -25,6 +25,7 @@ describe("ReconcilePendingTransactionsUseCase", () => {
         ...props,
       }),
       idempotencyKey: `key-${index}`,
+      requestHash: "request-hash",
     }));
     const getTransaction = new GetTransactionUseCase(
       repository,

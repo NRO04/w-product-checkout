@@ -10,6 +10,7 @@ import { CreateTransactionUseCase } from "../../../application/create-transactio
 import { GetDeliveryUseCase } from "../../../application/get-delivery.use-case";
 import { GetTransactionUseCase } from "../../../application/get-transaction.use-case";
 import { buildTransaction } from "../../../domain/__tests__/build-transaction";
+import { IdempotencyKeyReusedError } from "../../../domain/idempotency-key-reused.error";
 import { TransactionNotFoundError } from "../../../domain/transaction-not-found.error";
 import { TransactionController } from "../transaction.controller";
 
@@ -114,6 +115,11 @@ describe("TransactionController", () => {
         error: new InsufficientStockError(body.productId),
         status: 409,
         code: "INSUFFICIENT_STOCK",
+      },
+      {
+        error: new IdempotencyKeyReusedError(idempotencyKey),
+        status: 422,
+        code: "IDEMPOTENCY_KEY_REUSED",
       },
     ])("responds $status for $code", async ({ error, status, code }) => {
       create.mockResolvedValue(err(error));

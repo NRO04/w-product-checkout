@@ -93,11 +93,11 @@ describe("Purchase", () => {
   const gatewayResponds = (status: string, id: string = randomUUID()) =>
     fetchMock.mockImplementation(async () => Response.json({ data: { id, status } }));
 
-  const buy = (idempotencyKey: string = randomUUID()) =>
+  const buy = (idempotencyKey: string = randomUUID(), changes: object = {}) =>
     request(app.getHttpServer())
       .post("/v1/transactions")
       .set("Idempotency-Key", idempotencyKey)
-      .send(purchase);
+      .send({ ...purchase, ...changes });
 
   const getStock = async () => {
     const response = await request(app.getHttpServer()).get(`/v1/products/${PRODUCT_ID}`);
@@ -144,6 +144,18 @@ describe("Purchase", () => {
     const second = await buy(key).expect(200);
 
     expect(second.body.data).toEqual(first.body.data);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await expect(getStock()).resolves.toBe(3);
+  });
+
+  it("rejects a different purchase with the same key", async () => {
+    gatewayResponds("PENDING");
+    const key = randomUUID();
+    await buy(key).expect(201);
+
+    const response = await buy(key, { quantity: 1 }).expect(422);
+
+    expect(response.body.error.code).toBe("IDEMPOTENCY_KEY_REUSED");
     expect(fetchMock).toHaveBeenCalledTimes(1);
     await expect(getStock()).resolves.toBe(3);
   });

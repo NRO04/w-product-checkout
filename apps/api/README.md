@@ -69,6 +69,25 @@ approved.
 The gateway can also notify the results with webhooks, but the sandbox account is shared, so the API
 asks instead.
 
+## Repeating a purchase
+
+Every purchase needs an `Idempotency-Key`, a UUID that the client creates for each payment attempt. If
+the answer gets lost, the client sends the same purchase with the same key:
+
+| What arrives with the key | Response                                      |
+| ------------------------- | --------------------------------------------- |
+| A new key                 | 201, and the card is charged                  |
+| The same purchase again   | 200 with the saved transaction, and no charge |
+| A different purchase      | 422 `IDEMPOTENCY_KEY_REUSED`, and no charge   |
+
+Two purchases are the same if the product, the units, the customer, the delivery and the card match.
+The tokens of the gateway can change, because the client may need new ones to try again.
+
+If the price of the product changed in between, the saved transaction keeps the one it had, because
+that's the amount sent to the gateway.
+
+After a failed payment, trying again is a new attempt and needs a new key.
+
 ## Security
 
 - **Security headers:** Nest adds them to every response, errors included. The API only sends JSON, so
@@ -78,9 +97,9 @@ asks instead.
   of origins separated by commas, without a path or a final slash, and the API doesn't start if one
   of them is wrong. By default it allows `http://localhost:5173`, so set it when you deploy.
 - **Limits:** each IP can make 10 purchases per minute, and 100 requests per minute to each of the
-  other endpoints. Only `/health` has no limit. After that the API responds 429, and `Retry-After` says how many seconds to wait. A
-  purchase has 10 units at most. The counters are in memory, so with several instances each one has
-  its own.
+  other endpoints. Only `/health` has no limit. After that the API responds 429, and `Retry-After`
+  says how many seconds to wait. A purchase has 10 units at most. The counters are in memory, so with
+  several instances each one has its own.
 - **Proxies:** behind a load balancer or a CDN, set `TRUSTED_PROXIES` to how many there are. Otherwise
   every client seems to have the same IP and they share the limit.
 - **Card data:** the number and the CVC never reach the API. The browser exchanges them for a token.

@@ -204,7 +204,7 @@
               }
             ],
             "url": "{{baseUrl}}/v1/transactions",
-            "description": "Send it again without changing anything to see that it responds 200 with the same transaction and doesn't charge twice.",
+            "description": "Send it again without changing anything to see that it responds 200 with the same transaction and doesn't charge twice. If you change the quantity and keep the key, it responds 422.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1,\n  \"customer\": {\n    \"fullName\": \"Ana Ruiz\",\n    \"email\": \"ana@example.com\",\n    \"phoneNumber\": \"+573001234567\"\n  },\n  \"delivery\": {\n    \"recipientName\": \"Ana Ruiz\",\n    \"phoneNumber\": \"+573001234567\",\n    \"addressLine1\": \"Calle 1 # 2-3\",\n    \"city\": \"Bogotá\",\n    \"region\": \"Cundinamarca\"\n  },\n  \"payment\": {\n    \"cardToken\": \"{{cardToken}}\",\n    \"cardBrand\": \"{{cardBrand}}\",\n    \"cardLastFour\": \"{{cardLastFour}}\",\n    \"installments\": 1\n  },\n  \"acceptance\": {\n    \"termsToken\": \"{{termsToken}}\",\n    \"personalDataToken\": \"{{personalDataToken}}\"\n  }\n}"

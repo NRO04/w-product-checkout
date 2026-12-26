@@ -39,6 +39,7 @@ erDiagram
         uuid customer_id FK
         uuid product_id FK
         uuid idempotency_key UK
+        text request_hash "SHA-256 of the purchase"
         text reference UK
         text gateway_transaction_id UK "null until charged"
         enum status "PENDING by default"
@@ -139,6 +140,11 @@ digits, to show something like "Visa ending in 4242" in the result.
 
 Every payment attempt comes with an `idempotency_key`. If the same key arrives twice, for example
 because of a double click, the API returns the transaction it already has.
+
+`request_hash` summarizes what was bought. If a key arrives again with a different purchase, the
+hashes don't match and the API rejects it, instead of returning a transaction that isn't the one the
+customer asked for. I store a hash because comparing is all it's for, and the data is already in the
+other columns.
 
 `reference` is a different thing: it's how the payment gateway knows the purchase, and it's also
 unique on their side.

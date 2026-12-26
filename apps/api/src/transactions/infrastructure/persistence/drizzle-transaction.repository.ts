@@ -8,9 +8,10 @@ import type { DeliverySummary } from "../../domain/delivery";
 import { type Transaction, TransactionStatus } from "../../domain/transaction";
 import { TransactionAlreadyFinalizedError } from "../../domain/transaction-already-finalized.error";
 import type {
-  CreatedTransaction,
+  CreatedPaymentAttempt,
   FindPendingParams,
   NewTransaction,
+  PaymentAttempt,
   TransactionRepository,
 } from "../../domain/transaction.repository";
 import { toTransaction } from "./transaction.mapper";
@@ -28,13 +29,13 @@ export class DrizzleTransactionRepository implements TransactionRepository {
     return row ? toTransaction(row) : null;
   }
 
-  async findByIdempotencyKey(idempotencyKey: string): Promise<Transaction | null> {
+  async findByIdempotencyKey(idempotencyKey: string): Promise<PaymentAttempt | null> {
     const [row] = await this.db
       .select()
       .from(transactionsTable)
       .where(eq(transactionsTable.idempotencyKey, idempotencyKey));
 
-    return row ? toTransaction(row) : null;
+    return row ? { transaction: toTransaction(row), requestHash: row.requestHash } : null;
   }
 
   async findPendingIds({ createdBefore, after, limit }: FindPendingParams): Promise<string[]> {
@@ -72,7 +73,7 @@ export class DrizzleTransactionRepository implements TransactionRepository {
     card,
     delivery,
     ...newTransaction
-  }: NewTransaction): Promise<CreatedTransaction> {
+  }: NewTransaction): Promise<CreatedPaymentAttempt> {
     // Inside a unit of work, this is a savepoint.
     const transaction = await this.db.transaction(async (tx) => {
       // Waits if another request is saving the same key.
@@ -102,7 +103,7 @@ export class DrizzleTransactionRepository implements TransactionRepository {
     });
 
     if (transaction) {
-      return { transaction, isNew: true };
+      return { transaction, requestHash: newTransaction.requestHash, isNew: true };
     }
 
     const existing = await this.findByIdempotencyKey(newTransaction.idempotencyKey);
@@ -111,7 +112,7 @@ export class DrizzleTransactionRepository implements TransactionRepository {
       throw new Error(`No transaction has the idempotency key ${newTransaction.idempotencyKey}`);
     }
 
-    return { transaction: existing, isNew: false };
+    return { ...existing, isNew: false };
   }
 
   async saveGatewayTransactionId(id: string, gatewayTransactionId: string): Promise<Transaction> {

@@ -15,7 +15,11 @@ describe("FinalizeTransactionUseCase", () => {
   it("doesn't change a transaction that already has a final status", async () => {
     const { unitOfWork, useCase } = setUp();
     const transaction = buildTransaction({ status: "APPROVED" });
-    unitOfWork.transactions.saved.push({ transaction, idempotencyKey: "key" });
+    unitOfWork.transactions.saved.push({
+      transaction,
+      idempotencyKey: "key",
+      requestHash: "request-hash",
+    });
 
     const result = await useCase.execute(transaction, { status: "DECLINED", reason: null });
 
@@ -26,7 +30,11 @@ describe("FinalizeTransactionUseCase", () => {
   it("returns the saved result when another request finalized it first", async () => {
     const { unitOfWork, useCase } = setUp();
     const approved = buildTransaction({ status: "APPROVED" });
-    unitOfWork.transactions.saved.push({ transaction: approved, idempotencyKey: "key" });
+    unitOfWork.transactions.saved.push({
+      transaction: approved,
+      idempotencyKey: "key",
+      requestHash: "request-hash",
+    });
 
     const result = await useCase.execute(buildTransaction(), { status: "DECLINED", reason: null });
 

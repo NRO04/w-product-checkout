@@ -20,6 +20,7 @@ const CUSTOMER_ID = "0199c0de-0000-7000-8000-000000000003";
 
 const newTransaction = (overrides: Partial<NewTransaction> = {}): NewTransaction => ({
   idempotencyKey: KEY,
+  requestHash: "request-hash",
   reference: "reference-1",
   productId: PRODUCT_ID,
   quantity: 2,
@@ -92,7 +93,10 @@ describe("DrizzleTransactionRepository", () => {
       const { transaction } = await repository.create(newTransaction());
 
       await expect(repository.findById(transaction.id)).resolves.toEqual(transaction);
-      await expect(repository.findByIdempotencyKey(KEY)).resolves.toEqual(transaction);
+      await expect(repository.findByIdempotencyKey(KEY)).resolves.toEqual({
+        transaction,
+        requestHash: "request-hash",
+      });
     });
 
     it("returns null when it doesn't exist", async () => {
@@ -150,12 +154,18 @@ describe("DrizzleTransactionRepository", () => {
       await expect(db.$count(transactionsTable)).resolves.toBe(0);
     });
 
-    it("returns the saved transaction when the idempotency key is repeated", async () => {
+    it("returns the saved transaction and its hash when the key is repeated", async () => {
       const first = await repository.create(newTransaction());
 
-      const second = await repository.create(newTransaction({ reference: "reference-2" }));
+      const second = await repository.create(
+        newTransaction({ reference: "reference-2", requestHash: "another-hash" }),
+      );
 
-      expect(second).toEqual({ transaction: first.transaction, isNew: false });
+      expect(second).toEqual({
+        transaction: first.transaction,
+        requestHash: "request-hash",
+        isNew: false,
+      });
       await expect(db.$count(deliveriesTable)).resolves.toBe(1);
     });
   });

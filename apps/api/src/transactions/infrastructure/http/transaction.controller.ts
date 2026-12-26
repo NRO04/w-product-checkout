@@ -16,15 +16,16 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiUnprocessableEntityResponse,
 } from "@nestjs/swagger";
 import type { Response } from "express";
-import { toCheckoutHttpException } from "../../../checkout/infrastructure/http/checkout-http-exception";
 import { ApiCommonErrors } from "../../../shared/http/api-common-errors.decorator";
 import { LimitPurchases } from "../../../shared/http/rate-limit";
 import { dataOf, errorSchema } from "../../../shared/http/response-schemas";
 import { CreateTransactionUseCase } from "../../application/create-transaction.use-case";
 import { GetDeliveryUseCase } from "../../application/get-delivery.use-case";
 import { GetTransactionUseCase } from "../../application/get-transaction.use-case";
+import { toCreateTransactionHttpException } from "./create-transaction-http-exception";
 import type { CreateTransactionDto } from "./dto/create-transaction.dto";
 import { createTransactionSchema } from "./dto/create-transaction.dto";
 import type { DeliveryResponseDto } from "./dto/delivery-response.dto";
@@ -51,13 +52,15 @@ export class TransactionController {
    * @param idempotencyKey - UUID of the payment attempt, from the `Idempotency-Key` header.
    * @param body - The purchase.
    * @returns 201 with the new transaction, or 200 with the saved one if the key was already used.
-   * @throws HttpException - 404 `PRODUCT_NOT_FOUND` or 409 `INSUFFICIENT_STOCK`.
+   * @throws HttpException - 404 `PRODUCT_NOT_FOUND`, 409 `INSUFFICIENT_STOCK`, or 422
+   * `IDEMPOTENCY_KEY_REUSED`.
    * @author Nicolas Rengifo
    */
   @ApiOperation({ summary: "Buy a product and charge the card" })
   @ApiHeader({
     name: "Idempotency-Key",
-    description: "UUID of the payment attempt. Sending it again doesn't charge twice.",
+    description:
+      "UUID of the payment attempt. Sending the same purchase again doesn't charge twice. A different purchase needs a new one.",
     required: true,
     schema: { type: "string", format: "uuid" },
   })
@@ -71,6 +74,10 @@ export class TransactionController {
   })
   @ApiNotFoundResponse({ description: "`PRODUCT_NOT_FOUND`", standardSchema: errorSchema })
   @ApiConflictResponse({ description: "`INSUFFICIENT_STOCK`", standardSchema: errorSchema })
+  @ApiUnprocessableEntityResponse({
+    description: "`IDEMPOTENCY_KEY_REUSED`: the key belongs to a different purchase",
+    standardSchema: errorSchema,
+  })
   @LimitPurchases()
   @Post()
   async create(
@@ -81,7 +88,7 @@ export class TransactionController {
     const result = await this.createTransaction.execute({ idempotencyKey, ...body });
 
     if (!result.ok) {
-      throw toCheckoutHttpException(result.error);
+      throw toCreateTransactionHttpException(result.error);
     }
 
     const { transaction, isNew } = result.value;

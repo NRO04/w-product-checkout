@@ -9,6 +9,8 @@ export const TRANSACTION_REPOSITORY = Symbol("TRANSACTION_REPOSITORY");
 export interface NewTransaction {
   /** Identifies the payment attempt. */
   idempotencyKey: string;
+  /** Identifies what was bought, to compare it if the key is repeated. */
+  requestHash: string;
   reference: string;
   productId: string;
   quantity: number;
@@ -18,8 +20,13 @@ export interface NewTransaction {
   delivery: Delivery;
 }
 
-export interface CreatedTransaction {
+/** Transaction that is saved with an idempotency key. */
+export interface PaymentAttempt {
   transaction: Transaction;
+  requestHash: string;
+}
+
+export interface CreatedPaymentAttempt extends PaymentAttempt {
   /** `false` when the idempotency key already had a transaction. */
   isNew: boolean;
 }
@@ -42,10 +49,10 @@ export interface TransactionRepository {
   /**
    * Finds the transaction of a payment attempt.
    *
-   * @returns The transaction, or `null` if the key hasn't been used.
+   * @returns The transaction and the hash of its request, or `null` if the key hasn't been used.
    * @author Nicolas Rengifo
    */
-  findByIdempotencyKey(idempotencyKey: string): Promise<Transaction | null>;
+  findByIdempotencyKey(idempotencyKey: string): Promise<PaymentAttempt | null>;
   /**
    * Finds a page of the transactions that are still pending, from the oldest to the newest.
    *
@@ -67,7 +74,7 @@ export interface TransactionRepository {
    * already used.
    * @author Nicolas Rengifo
    */
-  create(newTransaction: NewTransaction): Promise<CreatedTransaction>;
+  create(newTransaction: NewTransaction): Promise<CreatedPaymentAttempt>;
   /**
    * Saves the id that the gateway gave to the payment.
    *
