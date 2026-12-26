@@ -18,6 +18,7 @@ export const transactionsTable = pgTable(
       .notNull()
       .references(() => productsTable.id, { onDelete: "restrict" }),
     idempotencyKey: uuid("idempotency_key").notNull().unique(),
+    requestHash: text("request_hash").notNull(),
     reference: text().notNull().unique(),
     gatewayTransactionId: text("gateway_transaction_id").unique(),
     status: transactionStatusEnum().notNull().default(TransactionStatus.PENDING),

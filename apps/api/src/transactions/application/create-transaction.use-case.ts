@@ -11,14 +11,17 @@ import type { Customer } from "../domain/customer";
 import type { Delivery } from "../domain/delivery";
 import type { PaymentAcceptance, PaymentGateway } from "../domain/payment-gateway";
 import { PAYMENT_GATEWAY } from "../domain/payment-gateway";
+import { IdempotencyKeyReusedError } from "../domain/idempotency-key-reused.error";
 import { type Transaction, TransactionStatus } from "../domain/transaction";
 import type {
-  CreatedTransaction,
+  CreatedPaymentAttempt,
   NewTransaction,
+  PaymentAttempt,
   TransactionRepository,
 } from "../domain/transaction.repository";
 import { TRANSACTION_REPOSITORY } from "../domain/transaction.repository";
 import { FinalizeTransactionUseCase } from "./finalize-transaction.use-case";
+import { hashPurchase } from "./hash-purchase";
 import type { UnitOfWork } from "./unit-of-work";
 import { UNIT_OF_WORK } from "./unit-of-work";
 
@@ -37,6 +40,14 @@ export interface CreateTransactionInput {
   acceptance: PaymentAcceptance;
 }
 
+export interface CreatedTransaction {
+  transaction: Transaction;
+  /** `false` when the idempotency key already had a transaction. */
+  isNew: boolean;
+}
+
+export type CreateTransactionError = CheckoutSummaryError | IdempotencyKeyReusedError;
+
 @Injectable()
 export class CreateTransactionUseCase {
   constructor(
@@ -51,21 +62,24 @@ export class CreateTransactionUseCase {
    * Saves a purchase, takes its units and charges the card.
    *
    * @remarks
-   * If the idempotency key was already used, it returns that transaction without charging again.
+   * If the idempotency key was already used for the same purchase, it returns that transaction, with
+   * the price it had, without charging again.
    *
    * @param input - The purchase, with the token of the card.
-   * @returns The transaction, `ProductNotFoundError`, or `InsufficientStockError`. A failed payment
-   * is also returned as a transaction.
+   * @returns The transaction, `ProductNotFoundError`, `InsufficientStockError`, or
+   * `IdempotencyKeyReusedError` if the key belongs to a different purchase. A failed payment is also
+   * returned as a transaction.
    * @author Nicolas Rengifo
    */
   async execute(
     input: CreateTransactionInput,
-  ): Promise<Result<CreatedTransaction, CheckoutSummaryError>> {
+  ): Promise<Result<CreatedTransaction, CreateTransactionError>> {
+    const requestHash = hashPurchase(input);
     // A repeated request gets its transaction even if the product is now sold out.
     const existing = await this.transactions.findByIdempotencyKey(input.idempotencyKey);
 
     if (existing) {
-      return ok({ transaction: existing, isNew: false });
+      return repeat(existing, input.idempotencyKey, requestHash);
     }
 
     const summary = await this.getCheckoutSummary.execute(input);
@@ -76,10 +90,15 @@ export class CreateTransactionUseCase {
 
     // Saved before the charge, so there's no payment without a transaction. The charge is outside
     // the unit of work because a slow gateway would keep the product locked.
-    const created = await this.save(input, summary.value);
+    const created = await this.save(input, summary.value, requestHash);
 
-    if (!created.ok || !created.value.isNew) {
+    if (!created.ok) {
       return created;
+    }
+
+    // Another request saved the same key first.
+    if (!created.value.isNew) {
+      return repeat(created.value, input.idempotencyKey, requestHash);
     }
 
     return ok({ transaction: await this.charge(created.value.transaction, input), isNew: true });
@@ -88,12 +107,15 @@ export class CreateTransactionUseCase {
   private save(
     input: CreateTransactionInput,
     summary: CheckoutSummary,
-  ): Promise<Result<CreatedTransaction, InsufficientStockError>> {
+    requestHash: string,
+  ): Promise<Result<CreatedPaymentAttempt, InsufficientStockError>> {
     const { productId, quantity } = summary;
 
     return this.unitOfWork.run(async ({ customers, transactions, products }) => {
       const customerId = await customers.findOrCreate(input.customer);
-      const created = await transactions.create(toNewTransaction(input, summary, customerId));
+      const created = await transactions.create(
+        toNewTransaction(input, summary, { customerId, requestHash }),
+      );
 
       // The stock goes last to lock the product for less time.
       if (created.isNew && !(await products.takeStock(productId, quantity))) {
@@ -141,13 +163,24 @@ export class CreateTransactionUseCase {
   }
 }
 
+function repeat(
+  { transaction, requestHash }: PaymentAttempt,
+  idempotencyKey: string,
+  newRequestHash: string,
+): Result<CreatedTransaction, IdempotencyKeyReusedError> {
+  return requestHash === newRequestHash
+    ? ok({ transaction, isNew: false })
+    : err(new IdempotencyKeyReusedError(idempotencyKey));
+}
+
 function toNewTransaction(
   { idempotencyKey, delivery, payment }: CreateTransactionInput,
   summary: CheckoutSummary,
-  customerId: string,
+  { customerId, requestHash }: Pick<NewTransaction, "customerId" | "requestHash">,
 ): NewTransaction {
   return {
     idempotencyKey,
+    requestHash,
     reference: randomUUID(),
     productId: summary.productId,
     quantity: summary.quantity,

@@ -67,7 +67,7 @@ describe("API docs", () => {
     {
       method: "post",
       path: "/v1/transactions",
-      statuses: ["200", "201", "400", "404", "409", "429", "500", "503"],
+      statuses: ["200", "201", "400", "404", "409", "422", "429", "500", "503"],
     },
     {
       method: "get",

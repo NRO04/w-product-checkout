@@ -10,14 +10,16 @@ import type {
 
 /** In-memory version of `DrizzleTransactionRepository`. */
 export class InMemoryTransactionRepository implements TransactionRepository {
-  saved: { transaction: Transaction; idempotencyKey: string }[] = [];
+  saved: { transaction: Transaction; idempotencyKey: string; requestHash: string }[] = [];
 
   async findById(id: string) {
     return this.saved.find(({ transaction }) => transaction.id === id)?.transaction ?? null;
   }
 
   async findByIdempotencyKey(key: string) {
-    return this.saved.find(({ idempotencyKey }) => idempotencyKey === key)?.transaction ?? null;
+    const item = this.saved.find(({ idempotencyKey }) => idempotencyKey === key);
+
+    return item ? { transaction: item.transaction, requestHash: item.requestHash } : null;
   }
 
   async findPendingIds({ createdBefore, after = "", limit }: FindPendingParams) {
@@ -45,11 +47,12 @@ export class InMemoryTransactionRepository implements TransactionRepository {
   }
 
   async create(newTransaction: NewTransaction) {
-    const { idempotencyKey, reference, productId, quantity, amounts, card } = newTransaction;
-    const existing = this.saved.find((item) => item.idempotencyKey === idempotencyKey);
+    const { idempotencyKey, requestHash, reference, productId, quantity, amounts, card } =
+      newTransaction;
+    const existing = await this.findByIdempotencyKey(idempotencyKey);
 
     if (existing) {
-      return { transaction: existing.transaction, isNew: false };
+      return { ...existing, isNew: false };
     }
 
     const transaction = new Transaction({
@@ -65,9 +68,9 @@ export class InMemoryTransactionRepository implements TransactionRepository {
       createdAt: new Date(),
       finalizedAt: null,
     });
-    this.saved.push({ transaction, idempotencyKey });
+    this.saved.push({ transaction, idempotencyKey, requestHash });
 
-    return { transaction, isNew: true };
+    return { transaction, requestHash, isNew: true };
   }
 
   async saveGatewayTransactionId(id: string, gatewayTransactionId: string) {

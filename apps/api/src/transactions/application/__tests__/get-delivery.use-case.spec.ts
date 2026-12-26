@@ -10,7 +10,7 @@ describe("GetDeliveryUseCase", () => {
 
   it("returns the delivery of the transaction", async () => {
     const transaction = buildTransaction();
-    repository.saved.push({ transaction, idempotencyKey: "key" });
+    repository.saved.push({ transaction, idempotencyKey: "key", requestHash: "request-hash" });
 
     await expect(useCase.execute(transaction.id)).resolves.toMatchObject({
       ok: true,

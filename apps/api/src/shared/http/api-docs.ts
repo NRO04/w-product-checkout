@@ -51,7 +51,8 @@ To buy something:
 
 1. Pick a product and get its summary.
 2. Exchange the card for a token with the payment gateway. The card number never comes here.
-3. Create the transaction with a new \`Idempotency-Key\`.
+3. Create the transaction with a new \`Idempotency-Key\`. If the answer gets lost, send the same
+   purchase with the same key.
 4. Get the transaction every few seconds until it stops being \`PENDING\`.
 `;
 

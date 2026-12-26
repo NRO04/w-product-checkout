@@ -14,6 +14,7 @@ import {
   CreateTransactionUseCase,
 } from "../create-transaction.use-case";
 import { FinalizeTransactionUseCase } from "../finalize-transaction.use-case";
+import { IdempotencyKeyReusedError } from "../../domain/idempotency-key-reused.error";
 import { InMemoryUnitOfWork } from "./in-memory-unit-of-work";
 
 const input: CreateTransactionInput = {
@@ -168,6 +169,52 @@ describe("CreateTransactionUseCase", () => {
     const results = await Promise.all([execute(), execute()]);
 
     expect(results.filter(({ isNew }) => isNew)).toHaveLength(1);
+    expect(charge).toHaveBeenCalledTimes(1);
+    expect(unitOfWork.stock).toBe(8);
+  });
+
+  it("returns the saved transaction when only the tokens change", async () => {
+    const first = await execute();
+
+    const second = await useCase.execute({
+      ...input,
+      payment: { ...input.payment, cardToken: "another-card-token" },
+      acceptance: { termsToken: "another-token", personalDataToken: "another-token" },
+    });
+
+    expect(second).toEqual(ok({ transaction: first.transaction, isNew: false }));
+    expect(charge).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns the saved transaction with its price when the product now costs more", async () => {
+    const first = await execute();
+    findProduct.mockResolvedValue(buildProduct({ priceInCents: 2_000_000 }));
+
+    const second = await execute();
+
+    expect(second.transaction.amounts).toEqual(first.transaction.amounts);
+  });
+
+  it("rejects the key of another purchase", async () => {
+    await execute();
+
+    await expect(useCase.execute({ ...input, quantity: 1 })).resolves.toEqual(
+      err(new IdempotencyKeyReusedError(input.idempotencyKey)),
+    );
+    expect(charge).toHaveBeenCalledTimes(1);
+    expect(unitOfWork.stock).toBe(8);
+  });
+
+  it("rejects the key of another purchase that arrives at the same time", async () => {
+    const results = await Promise.all([
+      useCase.execute(input),
+      useCase.execute({ ...input, quantity: 1 }),
+    ]);
+
+    expect(results).toEqual([
+      ok(expect.objectContaining({ isNew: true })),
+      err(new IdempotencyKeyReusedError(input.idempotencyKey)),
+    ]);
     expect(charge).toHaveBeenCalledTimes(1);
     expect(unitOfWork.stock).toBe(8);
   });

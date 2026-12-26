@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "af2537bc-b5b5-4d75-8f98-a85738fac9bb",
+  "prevIds": ["679cf1ee-8b89-4a77-a490-a8249ed27523"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "transactions", "request_hash"],
+      "writes": [
+        "s|col|public.transactions.request_hash",
+        "n|col|public.transactions.request_hash",
+        "e|col|public.transactions.request_hash"
+      ],
+      "reads": ["n|tbl|public.transactions", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "request_hash",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

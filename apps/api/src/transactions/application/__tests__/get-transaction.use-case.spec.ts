@@ -18,7 +18,7 @@ describe("GetTransactionUseCase", () => {
     const transaction = buildTransaction({ quantity: 2, ...props });
     const unitOfWork = new InMemoryUnitOfWork(8);
     const repository = unitOfWork.transactions;
-    repository.saved.push({ transaction, idempotencyKey: "key" });
+    repository.saved.push({ transaction, idempotencyKey: "key", requestHash: "request-hash" });
     const useCase = new GetTransactionUseCase(
       repository,
       { charge: jest.fn(), findPayment, findPaymentByReference },

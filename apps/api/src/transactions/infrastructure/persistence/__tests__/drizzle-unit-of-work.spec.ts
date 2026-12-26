@@ -54,6 +54,7 @@ describe("DrizzleUnitOfWork", () => {
     });
     await transactions.create({
       idempotencyKey: "0199c0de-0000-7000-8000-000000000099",
+      requestHash: "request-hash",
       reference: "reference-1",
       productId: PRODUCT_ID,
       quantity: 2,
