@@ -1,15 +1,46 @@
 import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import type { NextFunction, Request, Response } from "express";
+import type { Request, Response } from "express";
 
 const PATH = "docs";
+const TITLE = "Product checkout API";
 
-// The API blocks everything, but this page needs its own scripts, styles and images. Swagger UI
-// also writes styles in the HTML.
+// Scalar shows the OpenAPI document. The hash makes the browser reject the script if it isn't exactly
+// this one, so change it together with the version.
+const SCALAR = {
+  url: "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.89.0/dist/browser/standalone.js",
+  integrity: "sha384-xe2T/vWpnA8/GyHv6E94/qAF/Ajwj9UzVI2Q5fRon0voFzu5RRIIc+3+XDsFp5zB",
+};
+
+const SCALAR_OPTIONS = {
+  url: `/${PATH}-json`,
+  withDefaultFonts: false,
+  telemetry: false,
+  hideClientButton: true,
+  showDeveloperTools: "never",
+  agent: { disabled: true },
+  mcp: { disabled: true },
+};
+
+const PAGE = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${TITLE}</title>
+  </head>
+  <body>
+    <div id="api-reference" data-configuration='${JSON.stringify(SCALAR_OPTIONS)}'></div>
+    <script src="${SCALAR.url}" integrity="${SCALAR.integrity}" crossorigin="anonymous"></script>
+  </body>
+</html>
+`;
+
+// The API blocks everything, but this page needs Scalar, the styles that it adds and the API itself.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  `script-src ${SCALAR.url}`,
+  "style-src 'unsafe-inline'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "frame-ancestors 'none'",
@@ -36,17 +67,18 @@ To buy something:
  */
 export function setUpApiDocs(app: INestApplication): void {
   const config = new DocumentBuilder()
-    .setTitle("Product checkout API")
+    .setTitle(TITLE)
     .setDescription(DESCRIPTION)
     .setVersion("1")
+    // The same place that serves the page, so it works in any environment.
+    .addServer("/")
     .build();
 
-  app.use(`/${PATH}`, (_request: Request, response: Response, next: NextFunction) => {
-    response.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
-    next();
-  });
+  // Nest only serves the document. Its own page is Swagger UI.
+  SwaggerModule.setup(PATH, app, () => SwaggerModule.createDocument(app, config), { ui: false });
 
-  SwaggerModule.setup(PATH, app, () => SwaggerModule.createDocument(app, config), {
-    customSiteTitle: "Product checkout API",
+  app.getHttpAdapter().get(`/${PATH}`, (_request: Request, response: Response) => {
+    response.setHeader("Content-Security-Policy", CONTENT_SECURITY_POLICY);
+    response.type("html").send(PAGE);
   });
 }

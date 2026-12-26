@@ -107,11 +107,14 @@ describe("API docs", () => {
     expect(schema.parse(example)).toEqual(example);
   });
 
-  it("lets only the page load its own scripts", async () => {
+  it("lets only the page load a script, and only the exact version of Scalar", async () => {
     const page = await request(app.getHttpServer()).get("/docs").expect(200);
     const health = await request(app.getHttpServer()).get("/health").expect(200);
+    const script = /<script src="([^"]+)" integrity="sha384-[^"]+"/.exec(page.text)?.[1];
 
-    expect(page.headers["content-security-policy"]).toContain("script-src 'self'");
+    expect(page.type).toBe("text/html");
+    expect(script).toMatch(/@scalar\/api-reference@\d+\.\d+\.\d+\//);
+    expect(page.headers["content-security-policy"]).toContain(`script-src ${script};`);
     expect(health.headers["content-security-policy"]).not.toContain("script-src");
   });
 });
