@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_UNITS_PER_PURCHASE } from "../../../../checkout/domain/max-units-per-purchase";
 
 const text = (maxLength: number) => z.string().trim().min(1).max(maxLength);
 
@@ -37,7 +38,7 @@ const paymentSchema = z.object({
 export const createTransactionSchema = z
   .object({
     productId: z.uuid(),
-    quantity: z.int().min(1),
+    quantity: z.int().min(1).max(MAX_UNITS_PER_PURCHASE),
     customer: customerSchema,
     delivery: deliverySchema,
     payment: paymentSchema,

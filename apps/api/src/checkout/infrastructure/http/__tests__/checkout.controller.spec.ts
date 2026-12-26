@@ -72,6 +72,7 @@ describe("CheckoutController", () => {
     `productId=${productId}`,
     `productId=${productId}&quantity=`,
     `productId=${productId}&quantity=0`,
+    `productId=${productId}&quantity=11`,
     `productId=${productId}&quantity=1.5`,
     `productId=${productId}&quantity=abc`,
   ])("rejects %s", async (query) => {
