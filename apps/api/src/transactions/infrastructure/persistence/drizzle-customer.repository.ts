@@ -27,7 +27,7 @@ export class DrizzleCustomerRepository implements CustomerRepository {
       .where(eq(customersTable.email, customer.email));
 
     if (!existing) {
-      throw new Error("The customer couldn't be saved");
+      throw new Error("The customer's email is taken, but no customer has it");
     }
 
     return existing.id;
