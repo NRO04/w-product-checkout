@@ -1,0 +1,226 @@
+{
+  "info": {
+    "name": "Product checkout",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Fill in gatewayUrl and gatewayPublicKey in the collection variables with the sandbox values, then run the requests in order. Each one saves what the next one needs."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "gatewayUrl",
+      "value": ""
+    },
+    {
+      "key": "gatewayPublicKey",
+      "value": ""
+    },
+    {
+      "key": "cardNumber",
+      "value": "4242424242424242"
+    },
+    {
+      "key": "productId",
+      "value": ""
+    },
+    {
+      "key": "termsToken",
+      "value": ""
+    },
+    {
+      "key": "personalDataToken",
+      "value": ""
+    },
+    {
+      "key": "cardToken",
+      "value": ""
+    },
+    {
+      "key": "cardBrand",
+      "value": ""
+    },
+    {
+      "key": "cardLastFour",
+      "value": ""
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    },
+    {
+      "key": "transactionId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Look at the products",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health"
+          }
+        },
+        {
+          "name": "List products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const product = pm.response.json().data.find(({ stock }) => stock > 0);",
+                  "pm.collectionVariables.set('productId', product.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products?limit=20&offset=0"
+          }
+        },
+        {
+          "name": "Get a product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Checkout summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/checkout/summary?productId={{productId}}&quantity=1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. What the browser asks the gateway",
+      "item": [
+        {
+          "name": "Acceptance tokens",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { data } = pm.response.json();",
+                  "pm.collectionVariables.set('termsToken', data.presigned_acceptance.acceptance_token);",
+                  "pm.collectionVariables.set('personalDataToken', data.presigned_personal_data_auth.acceptance_token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-merchant-public-key",
+                "value": "{{gatewayPublicKey}}"
+              }
+            ],
+            "url": "{{gatewayUrl}}/merchants/info",
+            "description": "They only work once, so ask for new ones before every purchase."
+          }
+        },
+        {
+          "name": "Card token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { data } = pm.response.json();",
+                  "pm.collectionVariables.set('cardToken', data.id);",
+                  "pm.collectionVariables.set('cardBrand', data.brand);",
+                  "pm.collectionVariables.set('cardLastFour', data.last_four);",
+                  "// A new card token means a new purchase, so it gets a new key.",
+                  "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{gatewayPublicKey}}"
+              }
+            ],
+            "url": "{{gatewayUrl}}/tokens/cards",
+            "description": "4242424242424242 is approved and 4111111111111111 is declined. Change it in the cardNumber variable.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"{{cardNumber}}\",\n  \"cvc\": \"123\",\n  \"exp_month\": \"08\",\n  \"exp_year\": \"29\",\n  \"card_holder\": \"Ana Ruiz\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Buy",
+      "item": [
+        {
+          "name": "Create the transaction",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const { data } = pm.response.json();",
+                  "if (data) pm.collectionVariables.set('transactionId', data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotencyKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/transactions",
+            "description": "Send it again without changing anything to see that it responds 200 with the same transaction and doesn't charge twice.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"quantity\": 1,\n  \"customer\": {\n    \"fullName\": \"Ana Ruiz\",\n    \"email\": \"ana@example.com\",\n    \"phoneNumber\": \"+573001234567\"\n  },\n  \"delivery\": {\n    \"recipientName\": \"Ana Ruiz\",\n    \"phoneNumber\": \"+573001234567\",\n    \"addressLine1\": \"Calle 1 # 2-3\",\n    \"city\": \"Bogotá\",\n    \"region\": \"Cundinamarca\"\n  },\n  \"payment\": {\n    \"cardToken\": \"{{cardToken}}\",\n    \"cardBrand\": \"{{cardBrand}}\",\n    \"cardLastFour\": \"{{cardLastFour}}\",\n    \"installments\": 1\n  },\n  \"acceptance\": {\n    \"termsToken\": \"{{termsToken}}\",\n    \"personalDataToken\": \"{{personalDataToken}}\"\n  }\n}"
+            }
+          }
+        },
+        {
+          "name": "Get the transaction",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/transactions/{{transactionId}}",
+            "description": "Send it every few seconds until it stops being PENDING."
+          }
+        }
+      ]
+    }
+  ]
+}
