@@ -3,6 +3,7 @@ import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { CheckoutModule } from "./checkout/checkout.module";
 import { checkoutConfig } from "./config/checkout.config";
+import { corsConfig } from "./config/cors.config";
 import { databaseConfig } from "./config/database.config";
 import { paymentGatewayConfig } from "./config/payment-gateway.config";
 import { DatabaseModule } from "./database/database.module";
@@ -17,7 +18,7 @@ import { TransactionsModule } from "./transactions/transactions.module";
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig, paymentGatewayConfig, checkoutConfig],
+      load: [databaseConfig, paymentGatewayConfig, checkoutConfig, corsConfig],
     }),
     DatabaseModule,
     ProductsModule,
