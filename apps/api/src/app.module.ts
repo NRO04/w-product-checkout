@@ -1,4 +1,4 @@
-import { MiddlewareConsumer, Module, StandardSchemaValidationPipe } from "@nestjs/common";
+import { Module, StandardSchemaValidationPipe } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import type { ConfigType } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
@@ -16,7 +16,6 @@ import { HealthController } from "./health/health.controller";
 import { ProductsModule } from "./products/products.module";
 import { HttpExceptionFilter } from "./shared/http/exception.filter";
 import { rateLimit } from "./shared/http/rate-limit";
-import { RequestIdMiddleware } from "./shared/http/request-id.middleware";
 import { ResponseInterceptor } from "./shared/http/response.interceptor";
 import { TransactionsModule } from "./transactions/transactions.module";
 
@@ -54,8 +53,4 @@ import { TransactionsModule } from "./transactions/transactions.module";
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
   ],
 })
-export class AppModule {
-  configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware).forRoutes("*");
-  }
-}
+export class AppModule {}

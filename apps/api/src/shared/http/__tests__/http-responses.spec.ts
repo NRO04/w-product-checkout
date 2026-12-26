@@ -5,9 +5,9 @@ import {
   type INestApplication,
   InternalServerErrorException,
   Logger,
-  type MiddlewareConsumer,
   Module,
   NotFoundException,
+  Post,
 } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
@@ -16,7 +16,7 @@ import request from "supertest";
 import type { App } from "supertest/types";
 import { HttpExceptionFilter } from "../exception.filter";
 import { Paginated } from "../paginated";
-import { RequestIdMiddleware } from "../request-id.middleware";
+import { requestId } from "../request-id.middleware";
 import { ResponseInterceptor } from "../response.interceptor";
 
 const databaseError = (code: string) =>
@@ -68,6 +68,16 @@ class SampleController {
     throw databaseError("ECONNREFUSED");
   }
 
+  @Get("database-down-in-transaction")
+  databaseDownInTransaction() {
+    throw Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
+  }
+
+  @Post("one")
+  create() {
+    return { id: 1 };
+  }
+
   @Get("database-rejected")
   databaseRejected() {
     throw databaseError("23514");
@@ -81,11 +91,7 @@ class SampleController {
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
   ],
 })
-class SampleModule {
-  configure(consumer: MiddlewareConsumer) {
-    consumer.apply(RequestIdMiddleware).forRoutes("*");
-  }
-}
+class SampleModule {}
 
 describe("HTTP responses", () => {
   const logError = jest.spyOn(Logger.prototype, "error").mockImplementation();
@@ -95,6 +101,7 @@ describe("HTTP responses", () => {
     const module = await Test.createTestingModule({ imports: [SampleModule] }).compile();
 
     app = module.createNestApplication();
+    app.use(requestId);
     await app.init();
   });
 
@@ -163,6 +170,7 @@ describe("HTTP responses", () => {
     ["/bug", 500, "INTERNAL_SERVER_ERROR"],
     ["/database-rejected", 500, "INTERNAL_SERVER_ERROR"],
     ["/database-down", 503, "SERVICE_UNAVAILABLE"],
+    ["/database-down-in-transaction", 503, "SERVICE_UNAVAILABLE"],
   ])("logs the server error of %s", async (path, expectedStatus, code) => {
     const { status, body } = await get(path);
 
@@ -170,6 +178,21 @@ describe("HTTP responses", () => {
     expect(body.error.code).toBe(code);
     expect(logError).toHaveBeenCalledTimes(1);
     expect(logError.mock.calls[0]?.[0]).toBe(`GET ${path} failed (${body.meta.requestId})`);
+  });
+
+  it.each([
+    { name: "malformed", payload: '{"id":', expectedStatus: 400 },
+    { name: "too large", payload: JSON.stringify("a".repeat(200_000)), expectedStatus: 413 },
+  ])("gives an id to a request with a $name body", async ({ payload, expectedStatus }) => {
+    const { status, body, headers } = await request(app.getHttpServer())
+      .post("/one")
+      .set("Content-Type", "application/json")
+      .send(payload);
+
+    expect(status).toBe(expectedStatus);
+    expect(body.error.code).toBe("MALFORMED_REQUEST");
+    expect(body.meta.requestId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(headers["x-request-id"]).toBe(body.meta.requestId);
   });
 
   it("doesn't expose the detail of an unexpected error", async () => {

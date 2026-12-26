@@ -4,6 +4,8 @@ import { DrizzleModule } from "@nestjs/drizzle";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { databaseConfig } from "../config/database.config";
 
+const CONNECTION_TIMEOUT_IN_MS = 5_000;
+
 @Global()
 @Module({
   imports: [
@@ -11,7 +13,10 @@ import { databaseConfig } from "../config/database.config";
       inject: [databaseConfig.KEY],
       useFactory: (config: ConfigType<typeof databaseConfig>) => ({
         drizzle,
-        connection: config.url,
+        connection: {
+          connectionString: config.url,
+          connectionTimeoutMillis: CONNECTION_TIMEOUT_IN_MS,
+        },
       }),
     }),
   ],
