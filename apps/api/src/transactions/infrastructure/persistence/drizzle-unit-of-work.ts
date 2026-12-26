@@ -27,7 +27,7 @@ export class DrizzleUnitOfWork implements UnitOfWork {
 
         if (!result.ok) {
           failed = result;
-          // Drizzle only undoes the changes when something is thrown, and this throws.
+          // Throws, so Drizzle undoes the changes.
           tx.rollback();
         }
 

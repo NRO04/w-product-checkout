@@ -4,7 +4,7 @@ import { z } from "zod";
 
 const schema = z.uuid();
 
-/** Reads the `Idempotency-Key` header. Nest can't validate a header with a schema. */
+/** Reads and validates the `Idempotency-Key` header. */
 export const IdempotencyKey = createParamDecorator((_data: unknown, context: ExecutionContext) => {
   const request = context.switchToHttp().getRequest<Request>();
   const key = schema.safeParse(request.header("idempotency-key"));

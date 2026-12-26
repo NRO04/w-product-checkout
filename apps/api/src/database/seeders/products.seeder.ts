@@ -8,7 +8,7 @@ const db = drizzle(process.env.DATABASE_URL!);
 async function main(): Promise<void> {
   await db.transaction(async (tx) => {
     for (const product of products) {
-      // The stock isn't updated, so running this again doesn't bring back units already sold.
+      // The stock is left out to keep the units already sold.
       const { sku: _sku, stock: _stock, ...details } = product;
 
       await tx

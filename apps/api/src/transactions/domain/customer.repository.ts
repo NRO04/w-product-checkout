@@ -5,7 +5,7 @@ export interface CustomerRepository {
    * Finds the customer with that email, or saves them if they're new.
    *
    * @remarks
-   * It never changes a saved customer, because anyone can type someone else's email.
+   * A saved customer isn't updated, because the email isn't verified.
    *
    * @returns The id of the customer.
    * @author Nicolas Rengifo

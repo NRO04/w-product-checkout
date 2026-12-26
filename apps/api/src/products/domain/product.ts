@@ -35,10 +35,7 @@ export class Product {
   }
 
   /**
-   * Checks if there are enough units right now.
-   *
-   * @remarks
-   * It doesn't reserve them: another buyer can take them right after.
+   * Checks if there are enough units.
    *
    * @param quantity - Units that the customer wants.
    * @returns `true` when the stock covers the whole quantity.

@@ -14,7 +14,7 @@ import { DrizzleUnitOfWork } from "../drizzle-unit-of-work";
 const PRODUCT_ID = "0199c0de-0000-7000-8000-000000000001";
 
 describe("DrizzleUnitOfWork", () => {
-  // An in-memory Postgres, so the real migrations and queries run without Docker.
+  // In-memory Postgres with the real migrations.
   const db = drizzle();
   const unitOfWork = new DrizzleUnitOfWork(db as unknown as NodePgDatabase);
 

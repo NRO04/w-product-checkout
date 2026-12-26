@@ -9,7 +9,7 @@ export interface FindProductsParams {
 
 export interface ProductsPage {
   items: Product[];
-  /** How many active products exist, not only the ones in this page. */
+  /** Active products in all the pages. */
   total: number;
 }
 
@@ -30,10 +30,10 @@ export interface ProductRepository {
    */
   findById(id: string): Promise<Product | null>;
   /**
-   * Takes units from the stock, in a single step that two buyers can't do at once.
+   * Takes units from the stock atomically.
    *
    * @param quantity - Units to take, greater than zero.
-   * @returns `true` if it took them, or `false`, taking nothing, when there aren't enough.
+   * @returns `true` if it took them, or `false` if there aren't enough.
    * @author Nicolas Rengifo
    */
   takeStock(id: string, quantity: number): Promise<boolean>;
@@ -41,7 +41,7 @@ export interface ProductRepository {
    * Puts back units that `takeStock` took.
    *
    * @remarks
-   * It adds them every time it's called, so the caller makes sure it happens only once.
+   * It isn't idempotent: every call adds the units.
    *
    * @param quantity - Units to return, greater than zero.
    * @author Nicolas Rengifo

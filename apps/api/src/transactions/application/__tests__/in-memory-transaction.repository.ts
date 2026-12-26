@@ -4,7 +4,7 @@ import { Transaction, type TransactionProps } from "../../domain/transaction";
 import { TransactionAlreadyFinalizedError } from "../../domain/transaction-already-finalized.error";
 import type { NewTransaction, TransactionRepository } from "../../domain/transaction.repository";
 
-/** Follows the same rules as the real one. */
+/** In-memory version of `DrizzleTransactionRepository`. */
 export class InMemoryTransactionRepository implements TransactionRepository {
   saved: { transaction: Transaction; idempotencyKey: string }[] = [];
 
@@ -61,7 +61,7 @@ export class InMemoryTransactionRepository implements TransactionRepository {
   }
 
   async saveFinalized(transaction: Transaction) {
-    // No `await` between the check and the change, so two requests can't both pass the check.
+    // Without an `await` in between, two requests can't both pass the check.
     const current = this.find(transaction.id).transaction;
 
     if (!current.isPending()) {

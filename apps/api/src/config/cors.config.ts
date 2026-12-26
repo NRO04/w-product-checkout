@@ -1,7 +1,7 @@
 import { registerAs } from "@nestjs/config";
 import { z } from "zod";
 
-// Browsers send the origin without a path or a final slash, so anything else never matches.
+// Browsers send the origin without a path or a final slash.
 const origin = z
   .string()
   .refine((value) => URL.canParse(value) && new URL(value).origin === value, {

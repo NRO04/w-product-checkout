@@ -1,6 +1,6 @@
 import type { NewProductRow } from "../schema";
 
-/** The photos live in the web app, in `public/products`. */
+/** Paths of the photos in `apps/web/public`. */
 const photos = (name: string) => [1, 2, 3].map((number) => `/products/${name}-${number}.webp`);
 
 export const products: NewProductRow[] = [

@@ -43,7 +43,7 @@ const newTransaction = (overrides: Partial<NewTransaction> = {}): NewTransaction
 });
 
 describe("DrizzleTransactionRepository", () => {
-  // An in-memory Postgres, so the real migrations and queries run without Docker.
+  // In-memory Postgres with the real migrations.
   const db = drizzle();
   const repository = new DrizzleTransactionRepository(db as unknown as NodePgDatabase);
 

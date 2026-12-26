@@ -51,19 +51,17 @@ export class CreateTransactionUseCase {
    * Saves a purchase, takes its units and charges the card.
    *
    * @remarks
-   * Repeating it with the same idempotency key is safe: it returns the first transaction and doesn't
-   * charge again.
+   * If the idempotency key was already used, it returns that transaction without charging again.
    *
    * @param input - The purchase, with the token of the card.
-   * @returns The transaction, `ProductNotFoundError`, or `InsufficientStockError`. It's `PENDING` until
-   * the gateway gives a final result, and a failed payment is a transaction too, not an error.
+   * @returns The transaction, `ProductNotFoundError`, or `InsufficientStockError`. A failed payment
+   * is also returned as a transaction.
    * @author Nicolas Rengifo
    */
   async execute(
     input: CreateTransactionInput,
   ): Promise<Result<CreatedTransaction, CheckoutSummaryError>> {
-    // Checked before the stock: a repeated request must get its transaction even if, by buying
-    // the last unit, it left the product sold out.
+    // A repeated request gets its transaction even if the product is now sold out.
     const existing = await this.transactions.findByIdempotencyKey(input.idempotencyKey);
 
     if (existing) {
@@ -76,9 +74,8 @@ export class CreateTransactionUseCase {
       return summary;
     }
 
-    // It's saved before charging, so a payment can never exist without a record of it. The charge
-    // stays out of the unit of work: a slow gateway would keep the product locked, and undoing
-    // the changes wouldn't undo the payment.
+    // Saved before the charge, so there's no payment without a transaction. The charge is outside
+    // the unit of work because a slow gateway would keep the product locked.
     const created = await this.save(input, summary.value);
 
     if (!created.ok || !created.value.isNew) {
@@ -98,7 +95,7 @@ export class CreateTransactionUseCase {
       const customerId = await customers.findOrCreate(input.customer);
       const created = await transactions.create(toNewTransaction(input, summary, customerId));
 
-      // The stock goes last, so other buyers of the same product wait as little as possible.
+      // The stock goes last to lock the product for less time.
       if (created.isNew && !(await products.takeStock(productId, quantity))) {
         return err(new InsufficientStockError(productId));
       }
@@ -139,7 +136,7 @@ export class CreateTransactionUseCase {
       });
     }
 
-    // Without an answer the card may have been charged, so it can't be marked as failed.
+    // Without an answer, the card may have been charged.
     return transaction;
   }
 }

@@ -47,7 +47,7 @@ export const transactionsTable = pgTable(
       "transactions_total_amount_matches",
       sql`${table.totalAmountInCents} = ${table.unitPriceInCents} * ${table.quantity} + ${table.baseFeeInCents} + ${table.deliveryFeeInCents}`,
     ),
-    // Keeps a full card number from ever being saved here by mistake.
+    // Rejects a full card number.
     check("transactions_card_last_four_digits", sql`${table.cardLastFour} ~ '^[0-9]{4}$'`),
   ],
 );

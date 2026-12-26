@@ -15,7 +15,7 @@ const row = (sku: string, overrides: Partial<NewProductRow> = {}): NewProductRow
 });
 
 describe("DrizzleProductRepository", () => {
-  // An in-memory Postgres, so the real migrations and queries run without Docker.
+  // In-memory Postgres with the real migrations.
   const db = drizzle();
   const repository = new DrizzleProductRepository(db as unknown as NodePgDatabase);
 

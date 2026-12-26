@@ -2,7 +2,7 @@ import type { Result } from "../../../shared/result";
 import type { UnitOfWork, UnitOfWorkRepositories } from "../unit-of-work";
 import { InMemoryTransactionRepository } from "./in-memory-transaction.repository";
 
-/** Follows the same rules as the real one, including the stock and undoing the changes. */
+/** In-memory version of `DrizzleUnitOfWork`. */
 export class InMemoryUnitOfWork implements UnitOfWork {
   readonly transactions = new InMemoryTransactionRepository();
   isRunning = false;
@@ -10,7 +10,7 @@ export class InMemoryUnitOfWork implements UnitOfWork {
 
   constructor(public stock = 10) {}
 
-  /** One at a time, like the database does with two requests that change the same rows. */
+  /** Runs one at a time, like the database with the same rows. */
   run<T, E>(
     work: (repositories: UnitOfWorkRepositories) => Promise<Result<T, E>>,
   ): Promise<Result<T, E>> {

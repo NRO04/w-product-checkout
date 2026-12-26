@@ -20,8 +20,8 @@ export class GetTransactionUseCase {
    * Gets a transaction. While it's pending, it also asks the gateway and saves the result.
    *
    * @param id - Id of the transaction.
-   * @returns The up-to-date transaction, or `TransactionNotFoundError`. If the gateway can't be asked,
-   * it's returned as it was.
+   * @returns The up-to-date transaction, or `TransactionNotFoundError`. If the gateway doesn't
+   * answer, it's returned without changes.
    * @author Nicolas Rengifo
    */
   async execute(id: string): Promise<Result<Transaction, TransactionNotFoundError>> {
@@ -63,7 +63,7 @@ export class GetTransactionUseCase {
       : this.finalizeTransaction.execute(current, { status, reason });
   }
 
-  /** The gateway doesn't have the charge, but it could still be on its way. */
+  /** Marks as `ERROR` a charge that didn't reach the gateway in time. */
   private async giveUpIfLate(transaction: Transaction): Promise<Transaction> {
     return transaction.isChargeWindowOver(new Date())
       ? this.finalizeTransaction.execute(transaction, {

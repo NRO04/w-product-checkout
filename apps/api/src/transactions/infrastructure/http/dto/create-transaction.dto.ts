@@ -26,7 +26,7 @@ const deliverySchema = z.object({
   notes: text(500).optional(),
 });
 
-// The card number and the CVC never get here: the browser exchanges them for a token.
+// The browser exchanges the card number and the CVC for `cardToken`.
 const paymentSchema = z.object({
   cardToken: text(200),
   cardBrand: text(30),
@@ -34,7 +34,6 @@ const paymentSchema = z.object({
   installments: z.int().min(1).max(36).default(1),
 });
 
-// There are no amounts here on purpose: the API calculates them.
 export const createTransactionSchema = z
   .object({
     productId: z.uuid(),

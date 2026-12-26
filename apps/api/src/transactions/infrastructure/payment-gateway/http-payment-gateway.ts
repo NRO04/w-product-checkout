@@ -49,8 +49,7 @@ export class HttpPaymentGateway implements PaymentGateway {
       }),
     });
 
-    // A 4xx means it refused the request, so nothing was charged. After a 408 or a 5xx there's no
-    // way to know.
+    // With a 4xx nothing was charged. With a 408 or a 5xx, the card may have been charged.
     if (response && response.status >= 400 && response.status < 500 && response.status !== 408) {
       return err(new PaymentRejectedError(toReason(response.body)));
     }
@@ -62,7 +61,7 @@ export class HttpPaymentGateway implements PaymentGateway {
     return toPayment(await this.send(`/transactions/${encodeURIComponent(id)}`));
   }
 
-  /** The gateway never repeats a reference, so there's one payment at most. */
+  /** References are unique in the gateway, so there's one payment at most. */
   async findPaymentByReference(
     reference: string,
   ): Promise<Result<GatewayPayment | null, PaymentGatewayUnavailableError>> {
@@ -71,7 +70,7 @@ export class HttpPaymentGateway implements PaymentGateway {
     );
   }
 
-  /** Proves that the amount wasn't changed on the way. The order of the fields matters. */
+  /** Integrity signature, with the fields in the order that the gateway requires. */
   private sign({ reference, amountInCents, currency }: ChargeRequest): string {
     return createHash("sha256")
       .update(`${reference}${amountInCents}${currency}${this.config.integritySecret}`)

@@ -6,7 +6,7 @@ import { dataOf } from "../shared/http/response-schemas";
 const healthResponseSchema = z.object({ status: z.string() });
 
 @ApiTags("Health")
-// It has no version because the infrastructure uses it, and its URL should never change.
+// The infrastructure calls it, so its URL has no version.
 @Controller({ path: "health", version: VERSION_NEUTRAL })
 export class HealthController {
   /**

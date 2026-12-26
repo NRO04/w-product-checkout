@@ -9,17 +9,15 @@ const ONE_HOUR_IN_SECONDS = 3_600;
  * Sets the security headers and CORS.
  *
  * @remarks
- * Call it right after `NestFactory.create()`. Middleware added before it won't have the headers.
+ * It only covers the middleware added after it.
  *
- * @param app - Needs `corsConfig` loaded.
+ * @param app - Application with `corsConfig` loaded.
  * @author Nicolas Rengifo
  */
 export function secureApp(app: INestApplication): void {
   const { allowedOrigins } = app.get<ConfigType<typeof corsConfig>>(corsConfig.KEY);
 
-  // Everything else uses Nest's defaults, which also remove X-Powered-By.
   app.useSecurityHeaders({
-    // This is a JSON API, so there's nothing to load.
     contentSecurityPolicy: {
       useDefaults: false,
       directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },

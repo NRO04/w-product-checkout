@@ -18,7 +18,7 @@ export interface Delivery {
   notes?: string;
 }
 
-/** Doesn't include the address, so it's safe to show to anyone who has the transaction id. */
+/** Delivery without the address. */
 export interface DeliverySummary {
   id: string;
   transactionId: string;

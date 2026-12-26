@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { DeliveryStatus, type DeliverySummary } from "../../../domain/delivery";
 
-/** Doesn't include the address: there's no login to know who is asking. */
+/** Leaves out the address, because the endpoint is public. */
 export const deliveryResponseSchema = z
   .object({
     id: z.uuid(),

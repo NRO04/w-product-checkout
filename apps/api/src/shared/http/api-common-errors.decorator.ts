@@ -6,7 +6,7 @@ import {
 } from "@nestjs/swagger";
 import { errorSchema } from "./response-schemas";
 
-/** Documents the errors that any endpoint with validation and database can respond. */
+/** Documents the errors that the endpoints have in common. */
 export const ApiCommonErrors = () =>
   applyDecorators(
     ApiBadRequestResponse({
