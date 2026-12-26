@@ -20,6 +20,7 @@ import {
 import type { Response } from "express";
 import { toCheckoutHttpException } from "../../../checkout/infrastructure/http/checkout-http-exception";
 import { ApiCommonErrors } from "../../../shared/http/api-common-errors.decorator";
+import { LimitPurchases } from "../../../shared/http/rate-limit";
 import { dataOf, errorSchema } from "../../../shared/http/response-schemas";
 import { CreateTransactionUseCase } from "../../application/create-transaction.use-case";
 import { GetDeliveryUseCase } from "../../application/get-delivery.use-case";
@@ -70,6 +71,7 @@ export class TransactionController {
   })
   @ApiNotFoundResponse({ description: "`PRODUCT_NOT_FOUND`", standardSchema: errorSchema })
   @ApiConflictResponse({ description: "`INSUFFICIENT_STOCK`", standardSchema: errorSchema })
+  @LimitPurchases()
   @Post()
   async create(
     @IdempotencyKey() idempotencyKey: string,

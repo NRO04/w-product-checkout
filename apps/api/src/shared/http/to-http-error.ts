@@ -59,6 +59,7 @@ function fromHttpException(exception: HttpException): HttpError {
 
 function defaultCode(status: number): string {
   if (status === 404) return HttpErrorCode.ROUTE_NOT_FOUND;
+  if (status === 429) return HttpErrorCode.RATE_LIMITED;
   if (status < 500) return HttpErrorCode.MALFORMED_REQUEST;
 
   return HttpErrorCode.INTERNAL_SERVER_ERROR;

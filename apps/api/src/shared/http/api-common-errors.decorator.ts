@@ -3,6 +3,7 @@ import {
   ApiBadRequestResponse,
   ApiInternalServerErrorResponse,
   ApiServiceUnavailableResponse,
+  ApiTooManyRequestsResponse,
 } from "@nestjs/swagger";
 import { errorSchema } from "./response-schemas";
 
@@ -11,6 +12,10 @@ export const ApiCommonErrors = () =>
   applyDecorators(
     ApiBadRequestResponse({
       description: "`VALIDATION_ERROR`: `details` says which fields are wrong",
+      standardSchema: errorSchema,
+    }),
+    ApiTooManyRequestsResponse({
+      description: "`RATE_LIMITED`: the `Retry-After` header says how many seconds to wait",
       standardSchema: errorSchema,
     }),
     ApiInternalServerErrorResponse({
