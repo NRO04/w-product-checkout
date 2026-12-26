@@ -151,6 +151,14 @@ describe("TransactionController", () => {
         field: "payment.cardLastFour",
         payload: { ...body, payment: { ...body.payment, cardLastFour: "4242424242424242" } },
       },
+      {
+        field: "customer.fullName",
+        payload: { ...body, customer: { ...body.customer, fullName: "Ana\0Ruiz" } },
+      },
+      {
+        field: "delivery.notes",
+        payload: { ...body, delivery: { ...body.delivery, notes: "Apto\0" } },
+      },
       { field: "acceptance", payload: { ...body, acceptance: undefined } },
     ])("rejects an invalid $field", async ({ field, payload }) => {
       const response = await post(payload).expect(400);
