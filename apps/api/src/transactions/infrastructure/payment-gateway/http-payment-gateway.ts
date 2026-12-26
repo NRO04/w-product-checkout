@@ -91,7 +91,11 @@ export class HttpPaymentGateway implements PaymentGateway {
         signal: AbortSignal.timeout(TIMEOUT_IN_MS),
       });
 
-      if (!response.ok) {
+      if (response.status === 401 || response.status === 403) {
+        this.logger.error(
+          `${method} ${path} responded ${response.status}: check PAYMENT_GATEWAY_PRIVATE_KEY`,
+        );
+      } else if (!response.ok) {
         this.logger.warn(`${method} ${path} responded ${response.status}`);
       }
 
