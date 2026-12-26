@@ -5,6 +5,7 @@
     "**/build/**",
     "**/coverage/**",
     "**/cdk.out/**",
+    "**/routeTree.gen.ts",
     "pnpm-lock.yaml"
   ]
 }

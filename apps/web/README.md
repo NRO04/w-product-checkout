@@ -13,6 +13,11 @@ pnpm --filter web dev
 
 The app opens on `http://localhost:5173`, the origin that the API allows by default.
 
+## Routes
+
+Each file in `src/routes` is a page, and `__root.tsx` wraps all of them. TanStack Router generates
+`src/routeTree.gen.ts` from those files when the app runs or builds.
+
 ## Build it
 
 ```bash
