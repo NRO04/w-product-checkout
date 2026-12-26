@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectDrizzle } from "@nestjs/drizzle";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, gt, lt } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { deliveriesTable, transactionsTable } from "../../../database/schema";
 import { err, ok, type Result } from "../../../shared/result";
@@ -9,6 +9,7 @@ import { type Transaction, TransactionStatus } from "../../domain/transaction";
 import { TransactionAlreadyFinalizedError } from "../../domain/transaction-already-finalized.error";
 import type {
   CreatedTransaction,
+  FindPendingParams,
   NewTransaction,
   TransactionRepository,
 } from "../../domain/transaction.repository";
@@ -34,6 +35,23 @@ export class DrizzleTransactionRepository implements TransactionRepository {
       .where(eq(transactionsTable.idempotencyKey, idempotencyKey));
 
     return row ? toTransaction(row) : null;
+  }
+
+  async findPendingIds({ createdBefore, after, limit }: FindPendingParams): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: transactionsTable.id })
+      .from(transactionsTable)
+      .where(
+        and(
+          eq(transactionsTable.status, TransactionStatus.PENDING),
+          lt(transactionsTable.createdAt, createdBefore),
+          after ? gt(transactionsTable.id, after) : undefined,
+        ),
+      )
+      .orderBy(asc(transactionsTable.id))
+      .limit(limit);
+
+    return rows.map(({ id }) => id);
   }
 
   async findDelivery(transactionId: string): Promise<DeliverySummary | null> {

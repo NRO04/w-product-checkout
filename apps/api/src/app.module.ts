@@ -1,6 +1,8 @@
 import { MiddlewareConsumer, Module, StandardSchemaValidationPipe } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import type { ConfigType } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
+import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { CheckoutModule } from "./checkout/checkout.module";
 import { checkoutConfig } from "./config/checkout.config";
@@ -8,6 +10,7 @@ import { corsConfig } from "./config/cors.config";
 import { databaseConfig } from "./config/database.config";
 import { paymentGatewayConfig } from "./config/payment-gateway.config";
 import { proxyConfig } from "./config/proxy.config";
+import { reconciliationConfig } from "./config/reconciliation.config";
 import { DatabaseModule } from "./database/database.module";
 import { HealthController } from "./health/health.controller";
 import { ProductsModule } from "./products/products.module";
@@ -21,7 +24,20 @@ import { TransactionsModule } from "./transactions/transactions.module";
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [databaseConfig, paymentGatewayConfig, checkoutConfig, corsConfig, proxyConfig],
+      load: [
+        databaseConfig,
+        paymentGatewayConfig,
+        checkoutConfig,
+        corsConfig,
+        proxyConfig,
+        reconciliationConfig,
+      ],
+    }),
+    ScheduleModule.forRootAsync({
+      inject: [reconciliationConfig.KEY],
+      useFactory: ({ isEnabled }: ConfigType<typeof reconciliationConfig>) => ({
+        cronJobs: isEnabled,
+      }),
     }),
     ThrottlerModule.forRoot(rateLimit),
     DatabaseModule,

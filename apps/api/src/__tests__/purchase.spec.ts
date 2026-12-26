@@ -11,6 +11,7 @@ import type { App } from "supertest/types";
 import { AppModule } from "../app.module";
 import { productsTable, transactionsTable } from "../database/schema";
 import { apiVersioning } from "../shared/http/api-versioning";
+import { PendingTransactionsJob } from "../transactions/infrastructure/scheduling/pending-transactions.job";
 
 const PRODUCT_ID = "0199c0de-0000-7000-8000-000000000001";
 
@@ -45,6 +46,7 @@ describe("Purchase", () => {
       PAYMENT_GATEWAY_INTEGRITY_SECRET: "integrity-secret",
       CHECKOUT_BASE_FEE_IN_CENTS: "300000",
       CHECKOUT_DELIVERY_FEE_IN_CENTS: "990000",
+      RECONCILIATION_ENABLED: "false",
     };
     await migrate(db, { migrationsFolder: "src/database/migrations" });
 
@@ -181,6 +183,23 @@ describe("Purchase", () => {
     expect(finished.body.data).toMatchObject({ id, status: expected.status });
     await expect(getDeliveryStatus(id)).resolves.toBe(expected.delivery);
     await expect(getStock()).resolves.toBe(expected.stock);
+  });
+
+  it("returns the units of a failed payment when nobody asks for it again", async () => {
+    gatewayResponds("PENDING");
+    const created = await buy().expect(201);
+    const { id } = created.body.data;
+    await db
+      .update(transactionsTable)
+      .set({ createdAt: new Date(Date.now() - 3 * 60_000) })
+      .where(eq(transactionsTable.id, id));
+    await expect(getStock()).resolves.toBe(3);
+
+    gatewayResponds("DECLINED");
+    await app.get(PendingTransactionsJob).run();
+
+    await expect(getStock()).resolves.toBe(5);
+    await expect(getDeliveryStatus(id)).resolves.toBe("CANCELLED");
   });
 
   it("limits the purchases more than the rest of the requests", async () => {

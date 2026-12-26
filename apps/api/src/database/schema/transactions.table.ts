@@ -37,6 +37,9 @@ export const transactionsTable = pgTable(
   (table) => [
     index("transactions_customer_id_idx").on(table.customerId),
     index("transactions_product_id_idx").on(table.productId),
+    index("transactions_pending_idx")
+      .on(table.id)
+      .where(sql`${table.status} = 'PENDING'`),
     check("transactions_quantity_positive", sql`${table.quantity} > 0`),
     check("transactions_installments_positive", sql`${table.installments} > 0`),
     check(

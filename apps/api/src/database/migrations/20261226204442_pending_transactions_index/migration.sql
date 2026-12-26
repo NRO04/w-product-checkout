@@ -1,0 +1,1 @@
+CREATE INDEX "transactions_pending_idx" ON "transactions" ("id") WHERE "status" = 'PENDING';
