@@ -83,7 +83,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/products?limit=20&offset=0"
+            "url": "{{baseUrl}}/v1/products?limit=20&offset=0"
           }
         },
         {
@@ -91,7 +91,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/products/{{productId}}"
+            "url": "{{baseUrl}}/v1/products/{{productId}}"
           }
         },
         {
@@ -99,7 +99,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/checkout/summary?productId={{productId}}&quantity=1"
+            "url": "{{baseUrl}}/v1/checkout/summary?productId={{productId}}&quantity=1"
           }
         }
       ]
@@ -203,7 +203,7 @@
                 "value": "{{idempotencyKey}}"
               }
             ],
-            "url": "{{baseUrl}}/transactions",
+            "url": "{{baseUrl}}/v1/transactions",
             "description": "Send it again without changing anything to see that it responds 200 with the same transaction and doesn't charge twice.",
             "body": {
               "mode": "raw",
@@ -216,7 +216,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/transactions/{{transactionId}}",
+            "url": "{{baseUrl}}/v1/transactions/{{transactionId}}",
             "description": "Send it every few seconds until it stops being PENDING."
           }
         },
@@ -225,7 +225,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/transactions/{{transactionId}}/delivery",
+            "url": "{{baseUrl}}/v1/transactions/{{transactionId}}/delivery",
             "description": "Send it when the transaction stops being PENDING. It's CONFIRMED if the payment was approved, or CANCELLED if it failed."
           }
         }
