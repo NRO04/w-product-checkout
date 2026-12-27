@@ -53,6 +53,18 @@
   }
 }
 
+/* Grid of product cards, shared with its loading state. */
+@utility product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: --spacing(5) --spacing(3);
+
+  @variant md {
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: --spacing(9) --spacing(5);
+  }
+}
+
 html,
 body,
 #app {
