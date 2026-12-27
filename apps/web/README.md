@@ -25,3 +25,13 @@ Each file in `src/routes` is a page, and `__root.tsx` wraps all of them. TanStac
 pnpm --filter web build
 pnpm --filter web preview
 ```
+
+## Test it
+
+```bash
+pnpm --filter web test
+pnpm --filter web test:cov
+```
+
+The tests open the real pages with a simulated API, and use them as a person would. `src/testing` has
+what they share. `test:cov` fails if the coverage is below 80%.
