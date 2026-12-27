@@ -4,7 +4,8 @@ Storefront of the product checkout, built with React, Vite and TypeScript.
 
 ## Run it
 
-Copy `.env.example` to `.env`. Then, from the repository root:
+Copy `.env.example` to `.env` and fill in the URL and the public key of the payment gateway, from the
+same sandbox account that the API uses. Then, from the repository root:
 
 ```bash
 pnpm install
