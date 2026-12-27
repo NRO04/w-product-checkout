@@ -67,4 +67,5 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter web exec tsc --noEmit
+      - run: pnpm --filter web test:cov
       - run: pnpm --filter web build
