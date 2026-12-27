@@ -1,5 +1,58 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Archivo", system-ui, sans-serif;
+  --color-coral: #ff5b47; /* main action and brand */
+  --color-ink: #16181d; /* text and dark backgrounds */
+  --color-body: #42464e; /* paragraphs */
+  --color-muted: #5e6168; /* secondary text */
+  --color-field: #8a8f98; /* field borders */
+  --color-line: #e3e1de; /* dividers */
+  --color-surface: #f3f1ef; /* background of photos and panels */
+  --color-error: #b02a18; /* errors and last unit */
+  --color-success: #1f6b3a; /* in stock */
+}
+
+/* Side margins of the page. */
+@utility page-gutter {
+  padding-inline: --spacing(5);
+
+  @variant md {
+    padding-inline: --spacing(8);
+  }
+
+  @variant xl {
+    padding-inline: --spacing(12);
+  }
+}
+
+/* Headline of the hero. */
+@utility text-display {
+  font-size: clamp(2.25rem, 11.2vw, 2.625rem);
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+
+  @variant md {
+    font-size: clamp(2.5rem, 4.4vw, 3.5rem);
+  }
+}
+
+/* Titles of pages, sections and panels. */
+@utility text-title {
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.03em;
+
+  @variant md {
+    font-size: 2rem;
+    line-height: 2.25rem;
+  }
+}
+
 html,
 body,
 #app {
