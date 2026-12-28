@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { buildProduct } from "#/testing/build-product";
+import { buildTransaction } from "#/testing/build-transaction";
 import { failWith, fakeApi } from "#/testing/fake-api";
 import { buildPaymentGateway } from "#/testing/fake-payment-gateway";
 import { err, ok } from "#/shared/lib/result";
@@ -400,6 +401,251 @@ describe("CheckoutModal", () => {
       await screen.findByLabelText(/terms and privacy policy/);
 
       expect(screen.getByRole("button", { name: "Pay" })).toBeDisabled();
+    });
+
+    describe("payment", () => {
+      const PAYMENT = {
+        idempotencyKey: "0199c0de-0000-4000-8000-0000000000aa",
+        productId: shoes.id,
+        quantity: 2,
+        totalInCents: 39_270_000,
+      };
+      const transaction = buildTransaction({ quantity: 2 });
+
+      /** Opens the summary and accepts the documents. */
+      async function getReadyToPay() {
+        const user = renderApp(`${SHOES_PAGE}?quantity=2&step=summary`);
+        await user.click(await screen.findByLabelText(/terms and privacy policy/));
+        await user.click(screen.getByLabelText(/use of my personal data/));
+        await screen.findByRole("button", { name: "Pay $392.700" });
+
+        return user;
+      }
+
+      function getSavedCheckout() {
+        return JSON.parse(sessionStorage.getItem("ritmo.checkout") ?? "") as CheckoutState;
+      }
+
+      function fakePayment(...answers: (() => Response | Promise<Response>)[]) {
+        const requests: Request[] = [];
+        fakeApi([shoes], {
+          "/v1/transactions": (_query, request) => {
+            requests.push(request);
+            return (answers[requests.length - 1] ?? accept)();
+          },
+          [`/v1/transactions/${transaction.id}`]: accept,
+        });
+
+        return requests;
+      }
+
+      const accept = () => Response.json({ data: transaction }, { status: 201 });
+
+      it("sends the order and shows its result", async () => {
+        const requests = fakePayment();
+        const user = await getReadyToPay();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+
+        expect(await screen.findByRole("heading", { name: "Paid. It's all yours." })).toBeVisible();
+        expect(window.location.pathname).toBe(`/transactions/${transaction.id}`);
+        expect(requests).toHaveLength(1);
+        expect(requests[0].method).toBe("POST");
+        expect(requests[0].headers.get("Idempotency-Key")).toMatch(/^[\da-f-]{36}$/);
+        await expect(requests[0].json()).resolves.toEqual({
+          productId: shoes.id,
+          quantity: 2,
+          customer: {
+            fullName: "Ana Ruiz",
+            email: "ana@example.com",
+            phoneNumber: "+573001234567",
+          },
+          delivery: {
+            recipientName: "Ana Ruiz",
+            phoneNumber: "+573001234567",
+            addressLine1: "Calle 1 # 2-3",
+            city: "Bogotá",
+            region: "Cundinamarca",
+          },
+          payment: {
+            cardToken: "card-token",
+            cardBrand: "VISA",
+            cardLastFour: "4242",
+            installments: 1,
+          },
+          acceptance: { termsToken: "terms-token", personalDataToken: "personal-data-token" },
+        });
+      });
+
+      it("starts empty after a payment is approved", async () => {
+        fakePayment();
+        const user = await getReadyToPay();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+        await screen.findByRole("heading", { name: "Paid. It's all yours." });
+
+        await waitFor(() => expect(getSavedCheckout()).toEqual({ delivery: EMPTY_DELIVERY }));
+      });
+
+      it("only keeps the delivery after a payment is declined", async () => {
+        const declined = () =>
+          Response.json({ data: { ...transaction, status: "DECLINED" } }, { status: 201 });
+        fakeApi([shoes], {
+          "/v1/transactions": declined,
+          [`/v1/transactions/${transaction.id}`]: declined,
+        });
+        const user = await getReadyToPay();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+        await screen.findByRole("heading", { name: "Your card was declined" });
+
+        await waitFor(() => expect(getSavedCheckout().card).toBeUndefined());
+        expect(getSavedCheckout().delivery).toEqual(DELIVERY);
+      });
+
+      it("doesn't erase a new order when the user opens an older one", async () => {
+        saveProgress({ card: CARD, delivery: DELIVERY });
+        fakePayment();
+        renderApp(`/transactions/${transaction.id}`);
+
+        await screen.findByRole("heading", { name: "Paid. It's all yours." });
+
+        expect(getSavedCheckout()).toEqual({ card: CARD, delivery: DELIVERY });
+      });
+
+      it("goes back to the product, with its new stock", async () => {
+        let stock = 12;
+        fakeApi([shoes], {
+          [`/v1/products/${shoes.id}`]: () => Response.json({ data: { ...shoes, stock } }),
+          "/v1/transactions": () => {
+            stock -= 2;
+            return accept();
+          },
+          [`/v1/transactions/${transaction.id}`]: accept,
+        });
+        const user = await getReadyToPay();
+        expect(screen.getByText("12 in stock")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+        await user.click(await screen.findByRole("link", { name: "Back to the product" }));
+
+        expect(await screen.findByText("10 in stock")).toBeVisible();
+        expect(window.location.pathname).toBe(SHOES_PAGE);
+      });
+
+      it("doesn't send anything until both documents are accepted", async () => {
+        const requests = fakePayment();
+        const user = renderApp(`${SHOES_PAGE}?quantity=2&step=summary`);
+        await screen.findByLabelText(/terms and privacy policy/);
+
+        await user.click(await screen.findByRole("button", { name: "Pay $392.700" }));
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Accept both to continue.");
+        expect(requests).toHaveLength(0);
+      });
+
+      it("can't be sent twice, and shows the result even if the user closes it", async () => {
+        let answer = () => {};
+        const requests = fakePayment(
+          () =>
+            new Promise((resolve) => {
+              answer = () => resolve(accept());
+            }),
+        );
+        const user = await getReadyToPay();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+        expect(await screen.findByRole("button", { name: "Paying…" })).toBeDisabled();
+        expect(requests).toHaveLength(1);
+
+        await user.click(screen.getByRole("button", { name: "Close" }));
+        answer();
+
+        expect(await screen.findByRole("heading", { name: "Paid. It's all yours." })).toBeVisible();
+      });
+
+      it("uses the same key when there was no answer", async () => {
+        const requests = fakePayment(
+          () => Promise.reject(new TypeError("Failed to fetch")),
+          () => failWith(503),
+        );
+        const user = await getReadyToPay();
+        const pay = screen.getByRole("button", { name: "Pay $392.700" });
+
+        await user.click(pay);
+        expect(await screen.findByText(/you won't be charged twice/)).toBeVisible();
+        await user.click(pay);
+        await waitFor(() => expect(requests).toHaveLength(2));
+        await user.click(await screen.findByRole("button", { name: "Pay $392.700" }));
+        await screen.findByRole("heading", { name: "Paid. It's all yours." });
+
+        const keys = requests.map(({ headers }) => headers.get("Idempotency-Key"));
+        expect(keys).toHaveLength(3);
+        expect(new Set(keys).size).toBe(1);
+      });
+
+      it("uses the same key after a refresh", async () => {
+        saveProgress({ card: CARD, delivery: DELIVERY, payment: PAYMENT });
+        const requests = fakePayment();
+        const user = await getReadyToPay();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+        await screen.findByRole("heading", { name: "Paid. It's all yours." });
+
+        expect(requests[0].headers.get("Idempotency-Key")).toBe(PAYMENT.idempotencyKey);
+      });
+
+      it("lets the user confirm an order that took the last units", async () => {
+        saveProgress({ card: CARD, delivery: DELIVERY, payment: PAYMENT });
+        fakeApi([{ ...shoes, stock: 0 }], {
+          "/v1/transactions": accept,
+          [`/v1/transactions/${transaction.id}`]: accept,
+        });
+        const user = await getReadyToPay();
+        expect(screen.getByText(/you won't be charged twice/)).toBeVisible();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+
+        expect(await screen.findByRole("heading", { name: "Paid. It's all yours." })).toBeVisible();
+      });
+
+      it("asks to check the bank when the key belongs to another order", async () => {
+        saveProgress({ card: CARD, delivery: DELIVERY, payment: PAYMENT });
+        fakePayment(() => failWith(422));
+        const user = await getReadyToPay();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+
+        expect(await screen.findByText(/Check with your bank before paying again/)).toBeVisible();
+        expect(getSavedCheckout().payment).toBeUndefined();
+      });
+
+      it("updates the order when someone else bought the units", async () => {
+        let stock = 12;
+        fakeApi([shoes], {
+          [`/v1/products/${shoes.id}`]: () => Response.json({ data: { ...shoes, stock } }),
+          "/v1/transactions": () => {
+            stock = 1;
+            return failWith(409);
+          },
+        });
+        const user = await getReadyToPay();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+
+        expect(await screen.findByText(/Someone bought these units first/)).toBeVisible();
+        expect(await screen.findByRole("button", { name: "Pay $202.800" })).toBeEnabled();
+        expect(within(screen.getByRole("dialog")).getByText("1 × $189.900")).toBeVisible();
+      });
+
+      it("explains when the store doesn't accept the order", async () => {
+        fakePayment(() => failWith(400));
+        const user = await getReadyToPay();
+
+        await user.click(screen.getByRole("button", { name: "Pay $392.700" }));
+
+        expect(await screen.findByText(/We can't accept this order/)).toBeVisible();
+      });
     });
   });
 });

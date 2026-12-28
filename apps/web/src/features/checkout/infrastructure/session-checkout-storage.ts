@@ -24,6 +24,15 @@ const savedCheckoutSchema: z.ZodType<CheckoutState> = z.object({
     region: z.string(),
     recipientName: z.string().optional(),
   }),
+  payment: z
+    .object({
+      idempotencyKey: z.uuid(),
+      productId: z.uuid(),
+      quantity: z.int(),
+      totalInCents: z.int(),
+    })
+    .optional(),
+  transactionId: z.uuid().optional(),
 });
 
 /** Keeps the checkout in this tab, and forgets it when the tab closes. */

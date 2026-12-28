@@ -135,3 +135,11 @@ function passesLuhn(digits: string): boolean {
 
   return sum % 10 === 0;
 }
+
+/** The number and the CVC never get here: only what the gateway needs to charge, and what we show. */
+export interface SavedCard {
+  token: string;
+  brand: CardBrand;
+  lastFour: string;
+  installments: number;
+}

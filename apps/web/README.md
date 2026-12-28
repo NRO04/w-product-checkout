@@ -28,16 +28,24 @@ Each feature is in `src/features`, and its `ui` folder says what each file is:
 - `components`: pieces of a page or a step.
 - `hooks`: behavior without markup.
 
-`checkout` also has the layers of a hexagonal architecture, because it's the only feature with rules
-of its own:
+`checkout` also has the layers of a hexagonal architecture, because it has most of the rules:
 
-- `domain`: pure rules, like which cards are valid, and the port of the payment gateway.
+- `domain`: pure rules, like which cards are valid, and the ports of the payment
+  gateway and of the orders.
 - `application`: the state of the checkout, its use cases and the port of its storage.
-- `infrastructure`: the adapters, for the payment gateway and `sessionStorage`.
+- `infrastructure`: the adapters, for the payment gateway, the orders and `sessionStorage`.
 
-`api` has the requests to our own API, with RTK Query. `src/app/store.ts` receives the adapters, and
+`transactions` shows the result of a payment, and asks for it again until it finishes.
+
+`api` has the queries to our own API, with RTK Query. `src/app/store.ts` receives the adapters, and
 `src/main.tsx` creates them. `src/shared` doesn't know any feature.
 `src/config` checks the environment variables, and it's the only place that reads them.
+
+## Paying
+
+Before sending an order, the app saves it with a new `Idempotency-Key`. If the answer doesn't arrive,
+or the user refreshes, paying again sends the same key, so the card is never charged twice. The key is
+only forgotten when the API answers.
 
 ## Build it
 

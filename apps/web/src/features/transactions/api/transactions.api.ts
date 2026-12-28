@@ -1,3 +1,4 @@
+import { orderPaid } from "#/features/checkout/application/checkout.slice";
 import { api } from "#/shared/api/api";
 import {
   type Transaction,
@@ -18,6 +19,7 @@ export const transactionsApi = api.injectEndpoints({
 
         if (result && result.data.status !== previous?.status) {
           cache.dispatch(api.util.invalidateTags(["Product"]));
+          if (result.data.status === "APPROVED") cache.dispatch(orderPaid(result.data.id));
         }
       },
     }),

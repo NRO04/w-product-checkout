@@ -1,6 +1,7 @@
 import { MAX_UNITS_PER_PURCHASE } from "#/features/checkout/domain/max-units-per-purchase";
 import type { CheckoutStep } from "#/features/checkout/domain/checkout-step";
 import { CheckoutModal } from "#/features/checkout/ui/checkout-modal";
+import { useUnconfirmedPayment } from "#/features/checkout/ui/hooks/use-unconfirmed-payment";
 import { OrderTotals } from "#/features/checkout/ui/components/order-totals";
 import { SiteHeader } from "#/shared/ui/site-header";
 import { Link } from "@tanstack/react-router";
@@ -18,6 +19,7 @@ interface ProductPageProps {
   step: CheckoutStep | undefined;
   onQuantityChange: (quantity: number) => void;
   onStepChange: (step: CheckoutStep | undefined) => void;
+  onPaid: (transactionId: string) => Promise<void>;
 }
 
 export function ProductPage({
@@ -26,8 +28,10 @@ export function ProductPage({
   step,
   onQuantityChange,
   onStepChange,
+  onPaid,
 }: ProductPageProps) {
   // `data` would keep the previous product while the new one arrives.
+  const isUnconfirmed = useUnconfirmedPayment({ productId, quantity }) !== undefined;
   const { currentData: product, error, isFetching, refetch } = useGetProductQuery(productId);
 
   if (error && "status" in error && error.status === 404) return <ProductNotFound />;
@@ -49,14 +53,15 @@ export function ProductPage({
           <>
             <CheckoutModal
               // There is nothing to buy without stock, even if the URL has a step.
-              step={units > 0 ? step : undefined}
+              step={units > 0 || isUnconfirmed ? step : undefined}
               onStepChange={onStepChange}
+              onPaid={onPaid}
               purchase={{
                 productId: product.id,
                 productName: product.name,
                 imageUrl: product.imageUrls[0],
                 unitPriceInCents: product.priceInCents,
-                quantity: units,
+                quantity: isUnconfirmed ? quantity : units,
               }}
             />
             <ProductDetail

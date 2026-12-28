@@ -27,9 +27,10 @@ interface CheckoutModalProps {
   step: CheckoutStep | undefined;
   purchase: Purchase;
   onStepChange: (step: CheckoutStep | undefined) => void;
+  onPaid: (transactionId: string) => Promise<void>;
 }
 
-export function CheckoutModal({ purchase, ...options }: CheckoutModalProps) {
+export function CheckoutModal({ purchase, onPaid, ...options }: CheckoutModalProps) {
   const { card, delivery } = useAppSelector((state) => state.checkout);
   const { step, isOpen, direction, goNext, goBack, close } = useCheckoutSteps(options);
   const titleRef = useStepTitleFocus(step);
@@ -44,6 +45,7 @@ export function CheckoutModal({ purchase, ...options }: CheckoutModalProps) {
           titleRef={titleRef}
           direction={direction}
           onBack={goBack}
+          onPaid={onPaid}
         />
       </Modal>
     );
