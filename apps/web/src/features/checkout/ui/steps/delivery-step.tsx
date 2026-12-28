@@ -3,9 +3,9 @@ import { useAppDispatch, useAppSelector } from "#/app/hooks";
 import { focusFirstError } from "#/shared/lib/focus-first-error";
 import { primaryButton } from "#/shared/ui/primary-button";
 import { TextField } from "#/shared/ui/text-field";
-import { deliveryChanged } from "../application/checkout.slice";
-import { type DeliveryForm, formatPhone, getDeliveryErrors } from "../domain/delivery";
-import type { CheckoutStepProps } from "./checkout-modal";
+import { deliveryChanged } from "../../application/checkout.slice";
+import { type DeliveryForm, formatPhone, getDeliveryErrors } from "../../domain/delivery";
+import type { CheckoutStepProps } from "./checkout-step-props";
 
 export function DeliveryStep({ onNext, onBack }: CheckoutStepProps) {
   const [submitted, setSubmitted] = useState(false);

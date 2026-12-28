@@ -1,4 +1,4 @@
-import { useListProductsQuery } from "../api/products.api";
+import { useListProductsQuery } from "../../api/products.api";
 import { ProductCard } from "./product-card";
 
 const MAX_PRODUCTS = 4;

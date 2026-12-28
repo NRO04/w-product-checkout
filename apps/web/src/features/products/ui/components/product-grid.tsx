@@ -1,4 +1,4 @@
-import type { Product } from "../api/product.schema";
+import type { Product } from "../../api/product.schema";
 import { ProductCard } from "./product-card";
 
 interface ProductGridProps {

@@ -1,30 +1,19 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import { z } from "zod";
+import type { CardBrand } from "../domain/card";
+import type { DeliveryForm } from "../domain/delivery";
 
 /** The number and the CVC never get here: only what the gateway needs to charge, and what we show. */
-const savedCardSchema = z.object({
-  token: z.string(),
-  brand: z.enum(["visa", "mastercard"]),
-  lastFour: z.string(),
-  installments: z.int(),
-});
+export interface SavedCard {
+  token: string;
+  brand: CardBrand;
+  lastFour: string;
+  installments: number;
+}
 
-export const checkoutStateSchema = z.object({
-  card: savedCardSchema.optional(),
-  delivery: z.object({
-    fullName: z.string(),
-    email: z.string(),
-    phoneNumber: z.string(),
-    addressLine1: z.string(),
-    addressLine2: z.string(),
-    city: z.string(),
-    region: z.string(),
-    recipientName: z.string().optional(),
-  }),
-});
-
-export type SavedCard = z.infer<typeof savedCardSchema>;
-export type CheckoutState = z.infer<typeof checkoutStateSchema>;
+export interface CheckoutState {
+  card?: SavedCard;
+  delivery: DeliveryForm;
+}
 
 const initialState: CheckoutState = {
   delivery: {
@@ -46,7 +35,7 @@ export const checkoutSlice = createSlice({
       state.card = payload;
     },
     /** It saves while the user writes, so a refresh doesn't lose anything. */
-    deliveryChanged(state, { payload }: PayloadAction<Partial<CheckoutState["delivery"]>>) {
+    deliveryChanged(state, { payload }: PayloadAction<Partial<DeliveryForm>>) {
       Object.assign(state.delivery, payload);
     },
   },

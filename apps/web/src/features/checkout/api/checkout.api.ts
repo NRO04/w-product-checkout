@@ -1,5 +1,5 @@
-import type { StoreDependencies } from "#/app/store";
 import { api } from "#/shared/api/api";
+import type { CheckoutDependencies } from "../application/checkout-thunk";
 import type { Acceptance } from "../domain/payment-gateway";
 import {
   type CheckoutSummary,
@@ -24,7 +24,7 @@ const checkoutApi = api.injectEndpoints({
     }),
     getAcceptance: build.query<Acceptance, void>({
       queryFn: async (_arg, { extra }) => {
-        const { paymentGateway } = extra as StoreDependencies;
+        const { paymentGateway } = extra as CheckoutDependencies;
         const acceptance = await paymentGateway.getAcceptance();
 
         return acceptance.ok

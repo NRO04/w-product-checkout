@@ -51,6 +51,10 @@ export function getDeliveryErrors(form: DeliveryForm): DeliveryErrors {
   );
 }
 
+export function isDeliveryComplete(form: DeliveryForm): boolean {
+  return deliverySchema.safeParse(form).success;
+}
+
 export function formatPhone(value: string): string {
   const digits = getPhoneDigits(value).slice(0, 10);
 

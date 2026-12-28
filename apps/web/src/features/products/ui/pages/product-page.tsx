@@ -1,15 +1,15 @@
 import { MAX_UNITS_PER_PURCHASE } from "#/features/checkout/domain/max-units-per-purchase";
 import type { CheckoutStep } from "#/features/checkout/domain/checkout-step";
 import { CheckoutModal } from "#/features/checkout/ui/checkout-modal";
-import { OrderTotals } from "#/features/checkout/ui/order-totals";
+import { OrderTotals } from "#/features/checkout/ui/components/order-totals";
 import { SiteHeader } from "#/shared/ui/site-header";
 import { Link } from "@tanstack/react-router";
-import { useGetProductQuery } from "../api/products.api";
-import { CatalogError } from "./catalog-error";
-import { MoreGear } from "./more-gear";
-import { ProductDetail } from "./product-detail";
+import { useGetProductQuery } from "../../api/products.api";
+import { CatalogError } from "../components/catalog-error";
+import { MoreGear } from "../components/more-gear";
+import { ProductDetail } from "../components/product-detail";
 import { ProductNotFound } from "./product-not-found";
-import { ProductSkeleton } from "./product-skeleton";
+import { ProductSkeleton } from "../components/product-skeleton";
 
 interface ProductPageProps {
   productId: string;

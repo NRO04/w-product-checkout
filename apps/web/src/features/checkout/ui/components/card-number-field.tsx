@@ -1,5 +1,5 @@
 import { TextField } from "#/shared/ui/text-field.tsx";
-import { detectCardBrand, formatCardNumber } from "../domain/card";
+import { detectCardBrand, formatCardNumber } from "../../domain/card";
 
 const CARD_LOGOS = {
   visa: "/cards/visa_symbol.svg",

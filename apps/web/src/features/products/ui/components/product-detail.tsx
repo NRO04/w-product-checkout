@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { formatCop } from "#/shared/lib/money";
 import { primaryButton } from "#/shared/ui/primary-button";
-import type { Product } from "../api/product.schema";
+import type { Product } from "../../api/product.schema";
 import { ProductGallery } from "./product-gallery";
 import { QuantitySelector } from "./quantity-selector";
 

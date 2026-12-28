@@ -1,5 +1,5 @@
 import { formatCop } from "#/shared/lib/money";
-import { type CheckoutItem, useGetCheckoutSummaryQuery } from "../api/checkout.api";
+import { type CheckoutItem, useGetCheckoutSummaryQuery } from "../../api/checkout.api";
 
 export function OrderTotals({ productId, quantity }: CheckoutItem) {
   const { data, isError, isFetching, refetch } = useGetCheckoutSummaryQuery({

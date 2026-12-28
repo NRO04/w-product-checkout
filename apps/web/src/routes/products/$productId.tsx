@@ -2,8 +2,8 @@ import { createFileRoute, notFound, stripSearchParams } from "@tanstack/react-ro
 import { z } from "zod";
 import { CHECKOUT_STEPS } from "#/features/checkout/domain/checkout-step";
 import { MAX_UNITS_PER_PURCHASE } from "#/features/checkout/domain/max-units-per-purchase";
-import { ProductNotFound } from "#/features/products/ui/product-not-found";
-import { ProductPage } from "#/features/products/ui/product-page";
+import { ProductNotFound } from "#/features/products/ui/pages/product-not-found";
+import { ProductPage } from "#/features/products/ui/pages/product-page";
 
 const productIdSchema = z.uuid();
 
