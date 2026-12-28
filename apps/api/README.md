@@ -109,7 +109,8 @@ After a failed payment, trying again is a new attempt and needs a new key.
   Scalar.
 - **CORS:** only the websites in `CORS_ALLOWED_ORIGINS` can call the API from a browser. It's a list
   of origins separated by commas, without a path or a final slash, and the API doesn't start if one
-  of them is wrong. By default it allows `http://localhost:5173`, so set it when you deploy.
+  of them is wrong. By default it allows `http://localhost:5173`. Set it if the web app is in another
+  address.
 - **Limits:** each IP can make 10 purchases per minute, and 100 requests per minute to each of the
   other endpoints. Only `/api/health` has no limit. After that the API responds 429, and `Retry-After`
   says how many seconds to wait. A purchase has 10 units at most. The counters are in memory, so with

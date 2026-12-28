@@ -29,7 +29,7 @@ flowchart LR
 - **Security headers:** nginx adds them to the web app, and the API adds its own.
 
 A CDN would be better for the web app, with the files in S3 and CloudFront in front. AWS doesn't let new
-accounts use CloudFront until its support verifies them, so this version doesn't need it.
+accounts use CloudFront until its support verifies them, so for now nginx serves the files.
 
 ## Deploy it
 
@@ -52,8 +52,8 @@ units already sold.
 A new version of the web app or the API is a new machine. CloudFormation keeps the previous one until
 the new one responds, and if it never does, it goes back by itself.
 
-If you change the keys, save them again and replace the machine: it only reads them when it starts for
-the first time.
+If you change the keys, save them again for the next machines. The one that's running read them when it was
+created, so change them there too, in `/etc/api.env`, and run `sudo systemctl restart api`.
 
 ## See what is happening
 
