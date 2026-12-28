@@ -4,12 +4,11 @@ The whole store in AWS, written with the CDK. One stack has everything.
 
 ```mermaid
 flowchart LR
-    browser([Browser]) -- HTTPS --> cdn[CloudFront]
-    cdn -- "pages and photos" --> files[(S3, private)]
-    cdn -- "/v1, /docs, /health" --> api
+    browser([Browser]) -- HTTPS --> endpoint[API Gateway]
+    endpoint -- VPC link --> nginx
     subgraph vpc [VPC]
-        subgraph public [Public subnet]
-            api[EC2: API]
+        subgraph server [EC2]
+            nginx[nginx: web app] -- "/v1, /docs, /health" --> api[API]
         end
         subgraph isolated [Subnets without internet]
             db[(RDS: PostgreSQL 18)]
@@ -20,13 +19,17 @@ flowchart LR
     browser -- "card, HTTPS" --> gateway
 ```
 
-- **One address:** CloudFront serves the web app and the API together, so there's no domain to buy and
-  no CORS between them.
-- **API:** its security group only accepts CloudFront. There's no SSH: Session Manager opens a console.
-- **Database:** it has no route to the internet, and it only accepts the API.
+- **One address:** the web app and the API are together, so there's no CORS between them. API Gateway
+  gives it HTTPS without buying a domain.
+- **Server:** nothing can reach it from the internet, only API Gateway from inside the network. There's
+  no SSH: Session Manager opens a console.
+- **Database:** it has no route to the internet, and it only accepts the server.
 - **Secrets:** AWS generates the password of the database. The keys of the payment gateway are encrypted
   in Parameter Store. None of them is in the code or in the template.
-- **Security headers:** CloudFront adds them to the web app, and the API adds its own.
+- **Security headers:** nginx adds them to the web app, and the API adds its own.
+
+A CDN would be better for the web app, with the files in S3 and CloudFront in front. AWS doesn't let new
+accounts use CloudFront until its support verifies them, so this version doesn't need it.
 
 ## Deploy it
 
@@ -40,14 +43,14 @@ pnpm --filter infra run secrets         # copies the keys of the gateway to Para
 pnpm --filter infra run deploy:aws
 ```
 
-The first time takes several minutes, because of the database and CloudFront. At the end it prints
-`StoreUrl`, the address of the store, and `ApiDocsUrl`.
+The first time takes several minutes, because of the database. At the end it prints `StoreUrl`, the
+address of the store, and `ApiDocsUrl`.
 
 When the API starts, it creates or updates the tables and adds the products. Doing it again keeps the
 units already sold.
 
-A new version of the API is a new machine. CloudFormation keeps the previous one until the new one
-responds, and if it never does, it goes back by itself.
+A new version of the web app or the API is a new machine. CloudFormation keeps the previous one until
+the new one responds, and if it never does, it goes back by itself.
 
 If you change the keys, save them again and replace the machine: it only reads them when it starts for
 the first time.
@@ -55,8 +58,9 @@ the first time.
 ## See what is happening
 
 ```bash
-aws ssm start-session --target <ApiInstanceId>
+aws ssm start-session --target <ServerId>
 sudo journalctl -u api -f                   # the logs of the API
+sudo tail /var/log/nginx/error.log          # the ones of nginx
 sudo cat /var/log/cloud-init-output.log     # what happened when the machine started
 ```
 
@@ -74,7 +78,7 @@ them.
 It's a demo, so it saves where a real store shouldn't:
 
 - One machine and one database, so a failure in their zone stops the store.
-- CloudFront talks to the API over HTTP, because HTTPS there needs a domain of our own.
+- API Gateway talks to the server over HTTP, but inside the private network.
 - The logs stay in the machine, and they're lost when it's replaced.
 
 ## Test it
