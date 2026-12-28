@@ -1,0 +1,26 @@
+# Only the database, for development. The API and the web app run with pnpm.
+name: ritmo
+
+services:
+  database:
+    # The tables use `uuidv7()`, which is new in 18.
+    image: postgres:18-alpine
+    environment:
+      # The same as DATABASE_URL in apps/api/.env.example.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: checkout
+    ports:
+      # Only this computer can connect. It isn't 5432, in case there's already a Postgres there.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - database:/var/lib/postgresql
+    healthcheck:
+      # With the network, because the image starts Postgres once without it to create the database.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "checkout"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  database:
