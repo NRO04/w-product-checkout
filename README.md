@@ -33,22 +33,21 @@ The payment gateway is in sandbox mode, so no money moves. These cards work with
 | `4242 4242 4242 4242` | Approved |
 | `4111 1111 1111 1111` | Declined |
 
-![The five steps on a phone: product, card, delivery, summary and result](docs/images/checkout.webp)
+![The checkout on a phone: product, card, delivery, summary and result](docs/images/checkout.webp)
 
-1. **Product.** Choose how many units you want. You already see the total, with the fees.
-2. **Card and delivery.** The form checks the card and recognizes Visa and Mastercard while you type.
-3. **Summary.** Review everything, accept the documents of the gateway and pay.
-4. **Result.** The page keeps asking until the bank answers.
-5. **Back to the product,** with its new stock.
+1. Choose how many units you want. You already see the total, with the fees.
+2. Fill in the card and the delivery. The form recognizes Visa and Mastercard while you type.
+3. Review the summary, accept the documents of the gateway and pay.
+4. Wait for the result. The page keeps asking until the payment finishes.
+5. Go back to the product, with its new stock.
 
-Some things worth trying:
+You can also refresh at any step, and you come back to the same place. Only a card you were still typing
+is lost, because it's never saved. If you refresh while the payment is being confirmed, you see the same
+result and the card is charged only once.
 
-- **Refresh at any step.** You come back to the same place with what you had written. The card number and
-  the CVC are the exception: they're never saved.
-- **Refresh while the payment is being confirmed.** You come back to the same result, and the card is
-  charged only once.
-- **Pay with the declined card.** The units go back to the stock, and you only have to write another card.
-- **Open it on a small phone.** It was designed for one first, and it's been checked from 320 px.
+If you pay with the declined card, the units go back to the stock and you only have to write another card.
+
+I designed it for a small phone first, and checked it from 320 px.
 
 ## Run it on your computer
 
@@ -111,23 +110,22 @@ Each one has its own README with the details: [API](apps/api/README.md), [web](a
 The API is split by feature: `products`, `checkout` and `transactions`. Each one has the same three
 layers, and the dependencies only go inwards:
 
-| Layer            | What it has                                             | What it knows |
-| ---------------- | ------------------------------------------------------- | ------------- |
-| `domain`         | The rules, and the ports: what the business needs       | Nothing else  |
-| `application`    | The use cases                                           | The domain    |
-| `infrastructure` | Controllers, repositories and the client of the gateway | Everything    |
+| Layer            | What it has                                             | What it knows                                |
+| ---------------- | ------------------------------------------------------- | -------------------------------------------- |
+| `domain`         | The rules, and the ports: what the business needs       | Nothing else                                 |
+| `application`    | The use cases                                           | The domain, and Nest to inject what it needs |
+| `infrastructure` | Controllers, repositories and the client of the gateway | Everything                                   |
 
-The payment gateway is the clearest example. The use case only knows a `PaymentGateway` interface, so
-the tests give it a fake one, and changing the provider means writing another adapter.
+For example, a purchase only knows a `PaymentGateway` interface. The tests give it a fake one, and
+changing the provider means writing another adapter.
 
 The checkout of the web app follows the same idea. Its use cases live in `application`, and the store
 receives the adapters when it's created, so a component never talks to the gateway directly.
 
 ### Errors as values
 
-The use cases follow Railway Oriented Programming. Something that can be expected to fail, like running
-out of stock, isn't an exception: it's part of what the function returns. Each step only runs if the
-previous one went well.
+The use cases follow Railway Oriented Programming. Expected failures, like running out of stock, are
+returned instead of thrown. Each step only runs if the previous one went well.
 
 ```ts
 const result = await this.getProduct.execute(productId);
@@ -147,8 +145,8 @@ one is missing.
 ### State
 
 Redux has the progress of the checkout, and RTK Query the data of the API. The progress is copied to
-`sessionStorage`, so it survives a refresh and disappears with the tab. It only has the token of the
-card, its brand and its last four digits.
+`sessionStorage`, so it survives a refresh and disappears with the tab. It has the delivery details too.
+Of the card, it only keeps the token, the brand, the last four digits and the installments.
 
 ## How a payment works
 
@@ -176,15 +174,13 @@ sequenceDiagram
     Web-->>Customer: Result
 ```
 
-Three details matter here:
+The units leave the stock before the charge. Taking them later would be simpler, but two people could pay
+for the last pair.
 
-- **The units leave the stock before the charge,** like a cinema seat that's held while you pay. Taking
-  them later would be simpler, but two people could pay for the last pair.
-- **A lost answer doesn't charge twice.** The web app saves the order and its key before sending it. If
-  the network fails, paying again sends the same key, and the API returns the transaction that it already
-  has.
-- **Nobody has to be watching.** If the customer closes the page, a job finishes the payments that were
-  left pending.
+The web app saves the payment and its key before sending the order. If the network fails, paying again
+sends the same key, and the API returns the transaction that it already has.
+
+If the customer closes the page, a job asks the gateway and finishes the payment.
 
 ## Data model
 
@@ -300,17 +296,19 @@ responds.
 
 ## Decisions and known limits
 
-- **One product per purchase.** The test describes the purchase of a specific product, so there's no cart.
-- **API Gateway instead of CloudFront.** The first version had the web app in S3 with CloudFront in front.
-  AWS doesn't let new accounts use CloudFront until its support verifies them, so nginx serves the files.
-  What's lost is having them closer to each visitor.
+- **One product per purchase.** The test describes the purchase of a specific product, so I didn't add a
+  cart.
+- **API Gateway instead of CloudFront.** I started with S3 and CloudFront, but AWS doesn't let new accounts
+  use CloudFront until its support verifies them. For now nginx serves the files, so they load slower for
+  someone far from the server.
 - **Asking instead of webhooks.** The sandbox account is shared between everyone who does this test, and
   changing its webhook would affect the rest. So the API asks the gateway for the result.
 - **Visa and Mastercard only,** the two that the test asks for.
-- **Colombian phones only,** because the store delivers in Colombia.
+- **Colombian phones only in the web app,** because the store delivers in Colombia. The API accepts any
+  country.
 - **An older endpoint for the documents to accept.** The gateway has a newer one, but its sandbox rejects it
   when a browser calls it.
 - **One machine and one database.** Enough for a demo. A real store would need at least two of each.
 
-With more time, the next steps would be deploying from GitHub Actions with a temporary role instead of
-keys, sending the logs to CloudWatch, and adding end-to-end tests with a real browser.
+With more time, I'd deploy from GitHub Actions with a temporary role instead of keys, send the logs to
+CloudWatch, and add end-to-end tests with a real browser.
