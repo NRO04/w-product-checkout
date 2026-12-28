@@ -37,6 +37,7 @@ of its own:
 
 `api` has the requests to our own API, with RTK Query. `src/app/store.ts` receives the adapters, and
 `src/main.tsx` creates them. `src/shared` doesn't know any feature.
+`src/config` checks the environment variables, and it's the only place that reads them.
 
 ## Build it
 
