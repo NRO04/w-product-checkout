@@ -1,7 +1,9 @@
-import { Link } from "@tanstack/react-router";
 import { MAX_UNITS_PER_PURCHASE } from "#/features/checkout/domain/max-units-per-purchase";
+import type { CheckoutStep } from "#/features/checkout/domain/checkout-step";
+import { CheckoutModal } from "#/features/checkout/ui/checkout-modal";
 import { OrderTotals } from "#/features/checkout/ui/order-totals";
 import { SiteHeader } from "#/shared/ui/site-header";
+import { Link } from "@tanstack/react-router";
 import { useGetProductQuery } from "../api/products.api";
 import { CatalogError } from "./catalog-error";
 import { MoreGear } from "./more-gear";
@@ -12,10 +14,19 @@ import { ProductSkeleton } from "./product-skeleton";
 interface ProductPageProps {
   productId: string;
   quantity: number;
+  /** Step of the checkout that is open. */
+  step: CheckoutStep | undefined;
   onQuantityChange: (quantity: number) => void;
+  onStepChange: (step: CheckoutStep | undefined) => void;
 }
 
-export function ProductPage({ productId, quantity, onQuantityChange }: ProductPageProps) {
+export function ProductPage({
+  productId,
+  quantity,
+  step,
+  onQuantityChange,
+  onStepChange,
+}: ProductPageProps) {
   // `data` would keep the previous product while the new one arrives.
   const { currentData: product, error, isFetching, refetch } = useGetProductQuery(productId);
 
@@ -36,12 +47,25 @@ export function ProductPage({ productId, quantity, onQuantityChange }: ProductPa
       <main className="mx-auto max-w-7xl pb-18">
         {product ? (
           <>
+            <CheckoutModal
+              // There is nothing to buy without stock, even if the URL has a step.
+              step={units > 0 ? step : undefined}
+              onStepChange={onStepChange}
+              purchase={{
+                productId: product.id,
+                productName: product.name,
+                imageUrl: product.imageUrls[0],
+                unitPriceInCents: product.priceInCents,
+                quantity: units,
+              }}
+            />
             <ProductDetail
               key={product.id}
               product={product}
               quantity={units}
               maxQuantity={maxQuantity}
               onQuantityChange={onQuantityChange}
+              onPay={() => onStepChange("card")}
               totals={<OrderTotals productId={product.id} quantity={units} />}
             />
             <MoreGear productId={product.id} />
