@@ -3,6 +3,7 @@ import { GetProductUseCase } from "../../../products/application/get-product.use
 import { ProductNotFoundError } from "../../../products/domain/product-not-found.error";
 import { err, ok } from "../../../shared/result";
 import { InsufficientStockError } from "../../domain/insufficient-stock.error";
+import { QuantityNotAllowedError } from "../../domain/quantity-not-allowed.error";
 import { GetCheckoutSummaryUseCase } from "../get-checkout-summary.use-case";
 
 describe("GetCheckoutSummaryUseCase", () => {
@@ -45,6 +46,24 @@ describe("GetCheckoutSummaryUseCase", () => {
 
     await expect(useCase.execute({ productId: product.id, quantity: 3 })).resolves.toEqual(
       err(new InsufficientStockError(product.id)),
+    );
+  });
+
+  it("accepts up to 10 units", async () => {
+    const product = buildProduct({ stock: 40 });
+    findById.mockResolvedValue(product);
+
+    await expect(useCase.execute({ productId: product.id, quantity: 10 })).resolves.toMatchObject({
+      ok: true,
+    });
+  });
+
+  it.each([0, -1, 1.5, 11])("rejects %d units, even with enough stock", async (quantity) => {
+    const product = buildProduct({ stock: 40 });
+    findById.mockResolvedValue(product);
+
+    await expect(useCase.execute({ productId: product.id, quantity })).resolves.toEqual(
+      err(new QuantityNotAllowedError(quantity)),
     );
   });
 

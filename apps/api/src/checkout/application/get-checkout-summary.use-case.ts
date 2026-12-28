@@ -7,13 +7,18 @@ import { CHECKOUT_FEES } from "../domain/checkout-fees";
 import type { CheckoutSummary } from "../domain/checkout-summary";
 import { calculateCheckoutSummary } from "../domain/checkout-summary";
 import { InsufficientStockError } from "../domain/insufficient-stock.error";
+import { isQuantityAllowed } from "../domain/max-units-per-purchase";
+import { QuantityNotAllowedError } from "../domain/quantity-not-allowed.error";
 
 export interface CheckoutSummaryInput {
   productId: string;
   quantity: number;
 }
 
-export type CheckoutSummaryError = ProductNotFoundError | InsufficientStockError;
+export type CheckoutSummaryError =
+  | ProductNotFoundError
+  | InsufficientStockError
+  | QuantityNotAllowedError;
 
 @Injectable()
 export class GetCheckoutSummaryUseCase {
@@ -28,14 +33,19 @@ export class GetCheckoutSummaryUseCase {
    * @remarks
    * The stock isn't reserved.
    *
-   * @param input - Product and quantity, greater than zero.
-   * @returns The summary, `ProductNotFoundError`, or `InsufficientStockError`.
+   * @param input - Product and quantity.
+   * @returns The summary, `QuantityNotAllowedError`, `ProductNotFoundError`, or
+   * `InsufficientStockError`.
    * @author Nicolas Rengifo
    */
   async execute({
     productId,
     quantity,
   }: CheckoutSummaryInput): Promise<Result<CheckoutSummary, CheckoutSummaryError>> {
+    if (!isQuantityAllowed(quantity)) {
+      return err(new QuantityNotAllowedError(quantity));
+    }
+
     const result = await this.getProduct.execute(productId);
 
     return result
