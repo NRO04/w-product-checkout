@@ -1,0 +1,86 @@
+# Infrastructure
+
+The whole store in AWS, written with the CDK. One stack has everything.
+
+```mermaid
+flowchart LR
+    browser([Browser]) -- HTTPS --> cdn[CloudFront]
+    cdn -- "pages and photos" --> files[(S3, private)]
+    cdn -- "/v1, /docs, /health" --> api
+    subgraph vpc [VPC]
+        subgraph public [Public subnet]
+            api[EC2: API]
+        end
+        subgraph isolated [Subnets without internet]
+            db[(RDS: PostgreSQL 18)]
+        end
+        api -- TLS --> db
+    end
+    api -- HTTPS --> gateway([Payment gateway])
+    browser -- "card, HTTPS" --> gateway
+```
+
+- **One address:** CloudFront serves the web app and the API together, so there's no domain to buy and
+  no CORS between them.
+- **API:** its security group only accepts CloudFront. There's no SSH: Session Manager opens a console.
+- **Database:** it has no route to the internet, and it only accepts the API.
+- **Secrets:** AWS generates the password of the database. The keys of the payment gateway are encrypted
+  in Parameter Store. None of them is in the code or in the template.
+- **Security headers:** CloudFront adds them to the web app, and the API adds its own.
+
+## Deploy it
+
+You need AWS credentials in your terminal, and `apps/api/.env` and `apps/web/.env` with the sandbox
+keys. From the repository root:
+
+```bash
+pnpm install
+pnpm --filter infra run bootstrap:aws   # only once for each account and region
+pnpm --filter infra run secrets         # copies the keys of the gateway to Parameter Store
+pnpm --filter infra run deploy:aws
+```
+
+The first time takes several minutes, because of the database and CloudFront. At the end it prints
+`StoreUrl`, the address of the store, and `ApiDocsUrl`.
+
+When the API starts, it creates or updates the tables and adds the products. Doing it again keeps the
+units already sold.
+
+A new version of the API is a new machine. CloudFormation keeps the previous one until the new one
+responds, and if it never does, it goes back by itself.
+
+If you change the keys, save them again and replace the machine: it only reads them when it starts for
+the first time.
+
+## See what is happening
+
+```bash
+aws ssm start-session --target <ApiInstanceId>
+sudo journalctl -u api -f                   # the logs of the API
+sudo cat /var/log/cloud-init-output.log     # what happened when the machine started
+```
+
+## Remove it
+
+```bash
+pnpm --filter infra run destroy:aws
+```
+
+It also deletes the database and its backups. The parameters stay, because the stack doesn't create
+them.
+
+## What it doesn't have
+
+It's a demo, so it saves where a real store shouldn't:
+
+- One machine and one database, so a failure in their zone stops the store.
+- CloudFront talks to the API over HTTP, because HTTPS there needs a domain of our own.
+- The logs stay in the machine, and they're lost when it's replaced.
+
+## Test it
+
+```bash
+pnpm --filter infra test
+```
+
+The tests check the rules that matter in the generated template, without an AWS account.
