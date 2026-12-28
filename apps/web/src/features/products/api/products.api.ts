@@ -16,6 +16,7 @@ const productsApi = api.injectEndpoints({
   endpoints: (build) => ({
     listProducts: build.query<ProductPage, void>({
       query: () => "products",
+      providesTags: ["Product"],
       rawResponseSchema: productPageSchema,
       transformResponse: ({ data, meta }: ProductPageResponse) => ({
         products: data,
@@ -24,6 +25,7 @@ const productsApi = api.injectEndpoints({
     }),
     getProduct: build.query<Product, string>({
       query: (productId) => `products/${productId}`,
+      providesTags: ["Product"],
       rawResponseSchema: productResponseSchema,
       transformResponse: ({ data }: ProductResponse) => data,
     }),
