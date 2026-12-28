@@ -11,6 +11,24 @@
   --color-surface: #f3f1ef; /* background of photos and panels */
   --color-error: #b02a18; /* errors and last unit */
   --color-success: #1f6b3a; /* in stock */
+
+  /* A step of the checkout comes from the side where the user is going. */
+  --animate-step-forward: step-forward 250ms ease-out;
+  --animate-step-back: step-back 250ms ease-out;
+
+  @keyframes step-forward {
+    from {
+      opacity: 0;
+      translate: --spacing(8) 0;
+    }
+  }
+
+  @keyframes step-back {
+    from {
+      opacity: 0;
+      translate: --spacing(-8) 0;
+    }
+  }
 }
 
 /* Side margins of the page. */

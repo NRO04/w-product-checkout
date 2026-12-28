@@ -10,7 +10,7 @@ interface ModalProps {
 }
 
 const panelClasses =
-  "fixed inset-0 mt-14 h-auto max-h-none w-full max-w-none overflow-y-auto rounded-t-2xl bg-white text-ink md:m-auto md:h-fit md:max-h-[calc(100dvh-6rem)] md:max-w-230 md:rounded-2xl";
+  "fixed inset-0 mt-14 h-auto max-h-none w-full max-w-none overflow-x-hidden overflow-y-auto rounded-t-2xl bg-white text-ink md:m-auto md:h-fit md:max-h-[calc(100dvh-6rem)] md:max-w-230 md:rounded-2xl";
 
 /** Slides up on mobile and grows on desktop. */
 const transitionClasses =

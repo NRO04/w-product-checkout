@@ -15,6 +15,17 @@ export interface CheckoutStepProps {
   onBack: () => void;
 }
 
+type Direction = "forward" | "back" | "none";
+
+const STEP_ANIMATIONS: Record<Direction, string> = {
+  forward: "animate-step-forward motion-reduce:animate-none",
+  back: "animate-step-back motion-reduce:animate-none",
+  none: "",
+};
+
+/** All the steps have the same height on desktop, so the modal doesn't jump between them. */
+const stepHeight = "min-h-full md:min-h-[min(39.5rem,calc(100dvh-6rem))]";
+
 type FormStep = Exclude<CheckoutStep, "summary">;
 
 const FORM_STEPS: Record<
@@ -42,9 +53,17 @@ export function CheckoutModal({ step, purchase, onStepChange }: CheckoutModalPro
     });
 
   // The last step stays while the modal closes, so its content doesn't disappear before.
-  const [shownStep, setShownStep] = useState<CheckoutStep>(reachableStep ?? "card");
+  const [shown, setShown] = useState<Shown>({
+    step: reachableStep ?? "card",
+    isOpen: reachableStep !== undefined,
+    direction: "none",
+  });
+  const nextShown = getNextShown(shown, reachableStep);
 
-  if (reachableStep && reachableStep !== shownStep) setShownStep(reachableStep);
+  if (nextShown.step !== shown.step || nextShown.isOpen !== shown.isOpen) setShown(nextShown);
+
+  const { step: shownStep, direction } = shown;
+  const animation = STEP_ANIMATIONS[direction];
 
   const titleRef = useRef<HTMLHeadingElement>(null);
   const announcedStep = useRef(shownStep);
@@ -73,6 +92,7 @@ export function CheckoutModal({ step, purchase, onStepChange }: CheckoutModalPro
     return (
       <Modal isOpen={step !== undefined} title="Review and pay" onClose={close}>
         <SummaryStep
+          className={`${stepHeight} ${animation}`}
           purchase={purchase}
           card={card}
           delivery={delivery}
@@ -87,8 +107,8 @@ export function CheckoutModal({ step, purchase, onStepChange }: CheckoutModalPro
 
   return (
     <Modal isOpen={step !== undefined} title={title} onClose={close}>
-      <div className="grid min-h-full md:grid-cols-[minmax(0,1fr)_18rem]">
-        <div className="flex flex-col gap-5 p-5 md:p-8">
+      <div className={`grid ${stepHeight} md:grid-cols-[minmax(0,1fr)_18rem]`}>
+        <div key={shownStep} className={`flex flex-col gap-5 p-5 md:p-8 ${animation}`}>
           <header className="flex flex-col gap-1">
             <p className="text-sm text-muted">{label}</p>
             <h2 ref={titleRef} className="text-title outline-none">
@@ -120,4 +140,20 @@ export function CheckoutModal({ step, purchase, onStepChange }: CheckoutModalPro
       </div>
     </Modal>
   );
+}
+
+interface Shown {
+  step: CheckoutStep;
+  isOpen: boolean;
+  direction: Direction;
+}
+
+/** The modal has its own animation, so a step only has one when it replaces another. */
+function getNextShown(shown: Shown, step: CheckoutStep | undefined): Shown {
+  if (!step) return { ...shown, isOpen: false };
+  if (!shown.isOpen) return { step, isOpen: true, direction: "none" };
+
+  const isForward = CHECKOUT_STEPS.indexOf(step) > CHECKOUT_STEPS.indexOf(shown.step);
+
+  return { step, isOpen: true, direction: isForward ? "forward" : "back" };
 }

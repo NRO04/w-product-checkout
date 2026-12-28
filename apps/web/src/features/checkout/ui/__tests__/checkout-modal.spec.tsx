@@ -136,7 +136,9 @@ describe("CheckoutModal", () => {
 
       expect(await findStep("Delivery")).toBeVisible();
       expect(window.location.search).toBe("?quantity=2&step=delivery");
-      expect(screen.getByRole("heading", { name: "Delivery" })).toHaveFocus();
+      const title = screen.getByRole("heading", { name: "Delivery" });
+      expect(title).toHaveFocus();
+      expect(title.closest(".animate-step-forward")).toBeInTheDocument();
     });
 
     it("sends the card only to the gateway", async () => {
@@ -239,6 +241,9 @@ describe("CheckoutModal", () => {
       await user.click(await screen.findByRole("button", { name: "Back to card" }));
 
       expect(await findStep("Card details")).toBeVisible();
+      expect(
+        screen.getByRole("heading", { name: "Card details" }).closest(".animate-step-back"),
+      ).toBeInTheDocument();
     });
 
     it("takes the user to the first thing that is wrong", async () => {
