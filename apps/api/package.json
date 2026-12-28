@@ -5,6 +5,9 @@
   "description": "",
   "license": "UNLICENSED",
   "author": "",
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "nest build",
     "start": "nest start",
