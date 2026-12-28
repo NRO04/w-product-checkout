@@ -10,6 +10,7 @@ import { OrderTotals } from "./order-totals";
 const BRAND_NAMES: Record<CardBrand, string> = { visa: "Visa", mastercard: "Mastercard" };
 
 interface SummaryStepProps {
+  className: string;
   purchase: Purchase;
   card: SavedCard;
   delivery: CheckoutState["delivery"];
@@ -17,7 +18,14 @@ interface SummaryStepProps {
   onBack: () => void;
 }
 
-export function SummaryStep({ purchase, card, delivery, titleRef, onBack }: SummaryStepProps) {
+export function SummaryStep({
+  className,
+  purchase,
+  card,
+  delivery,
+  titleRef,
+  onBack,
+}: SummaryStepProps) {
   const { productId, productName, imageUrl, unitPriceInCents, quantity } = purchase;
   const { data: summary } = useGetCheckoutSummaryQuery({ productId, quantity });
   const acceptance = useGetAcceptanceQuery();
@@ -31,7 +39,7 @@ export function SummaryStep({ purchase, card, delivery, titleRef, onBack }: Summ
   };
 
   return (
-    <form noValidate onSubmit={submit} className="flex min-h-full flex-col bg-ink text-white">
+    <form noValidate onSubmit={submit} className={`flex flex-col bg-ink text-white ${className}`}>
       <div className="flex flex-col gap-4 p-5 md:gap-6 md:p-8">
         <header className="flex items-center gap-1 pr-11">
           <button
