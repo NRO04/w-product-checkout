@@ -395,7 +395,7 @@ describe("CheckoutModal", () => {
     });
 
     it("doesn't let the user pay without a total", async () => {
-      fakeApi([shoes], { "/v1/checkout/summary": () => failWith(503) });
+      fakeApi([shoes], { "/api/v1/checkout/summary": () => failWith(503) });
       renderApp(`${SHOES_PAGE}?step=summary`);
 
       await screen.findByLabelText(/terms and privacy policy/);
@@ -429,11 +429,11 @@ describe("CheckoutModal", () => {
       function fakePayment(...answers: (() => Response | Promise<Response>)[]) {
         const requests: Request[] = [];
         fakeApi([shoes], {
-          "/v1/transactions": (_query, request) => {
+          "/api/v1/transactions": (_query, request) => {
             requests.push(request);
             return (answers[requests.length - 1] ?? accept)();
           },
-          [`/v1/transactions/${transaction.id}`]: accept,
+          [`/api/v1/transactions/${transaction.id}`]: accept,
         });
 
         return requests;
@@ -491,8 +491,8 @@ describe("CheckoutModal", () => {
         const declined = () =>
           Response.json({ data: { ...transaction, status: "DECLINED" } }, { status: 201 });
         fakeApi([shoes], {
-          "/v1/transactions": declined,
-          [`/v1/transactions/${transaction.id}`]: declined,
+          "/api/v1/transactions": declined,
+          [`/api/v1/transactions/${transaction.id}`]: declined,
         });
         const user = await getReadyToPay();
 
@@ -516,12 +516,12 @@ describe("CheckoutModal", () => {
       it("goes back to the product, with its new stock", async () => {
         let stock = 12;
         fakeApi([shoes], {
-          [`/v1/products/${shoes.id}`]: () => Response.json({ data: { ...shoes, stock } }),
-          "/v1/transactions": () => {
+          [`/api/v1/products/${shoes.id}`]: () => Response.json({ data: { ...shoes, stock } }),
+          "/api/v1/transactions": () => {
             stock -= 2;
             return accept();
           },
-          [`/v1/transactions/${transaction.id}`]: accept,
+          [`/api/v1/transactions/${transaction.id}`]: accept,
         });
         const user = await getReadyToPay();
         expect(screen.getByText("12 in stock")).toBeInTheDocument();
@@ -598,8 +598,8 @@ describe("CheckoutModal", () => {
       it("lets the user confirm an order that took the last units", async () => {
         saveProgress({ card: CARD, delivery: DELIVERY, payment: PAYMENT });
         fakeApi([{ ...shoes, stock: 0 }], {
-          "/v1/transactions": accept,
-          [`/v1/transactions/${transaction.id}`]: accept,
+          "/api/v1/transactions": accept,
+          [`/api/v1/transactions/${transaction.id}`]: accept,
         });
         const user = await getReadyToPay();
         expect(screen.getByText(/you won't be charged twice/)).toBeVisible();
@@ -623,8 +623,8 @@ describe("CheckoutModal", () => {
       it("updates the order when someone else bought the units", async () => {
         let stock = 12;
         fakeApi([shoes], {
-          [`/v1/products/${shoes.id}`]: () => Response.json({ data: { ...shoes, stock } }),
-          "/v1/transactions": () => {
+          [`/api/v1/products/${shoes.id}`]: () => Response.json({ data: { ...shoes, stock } }),
+          "/api/v1/transactions": () => {
             stock = 1;
             return failWith(409);
           },

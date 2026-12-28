@@ -57,7 +57,7 @@ export function createNginxConfig({ paymentGatewayOrigin, apiPort }: NginxOption
     expires 1y;${securityHeaders}
   }
 
-  location ~ ^/(v1/|docs|health$) {
+  location /api/ {
     proxy_pass http://127.0.0.1:${apiPort};
     proxy_set_header Host $host;
     # API Gateway says who the client is, and it replaces what the client sends.

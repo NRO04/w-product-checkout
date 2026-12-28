@@ -19,8 +19,8 @@ The API listens on `http://localhost:3000`. Set `PORT` to change it.
 
 ## Documentation
 
-With the API running, open `http://localhost:3000/docs` to see every endpoint and try it. The OpenAPI
-document is in `/docs-json`.
+With the API running, open `http://localhost:3000/api/docs` to see every endpoint and try it. The OpenAPI
+document is in `/api/docs-json`.
 
 It comes from the same Zod schemas that validate the requests and give the responses their type, so
 there's no separate description of the fields to keep up to date.
@@ -29,7 +29,7 @@ The page is [Scalar](https://github.com/scalar/scalar), loaded from a CDN, so it
 
 ## Versions
 
-The version goes in the URL, like `/v1/products`. Everything is version 1 for now, except `/health`,
+The version goes in the URL, like `/api/v1/products`. Everything is version 1 for now, except `/api/health`,
 which doesn't have one.
 
 If a change breaks what the clients already use, like removing a field, that endpoint gets a
@@ -56,7 +56,7 @@ The units leave the stock **before** charging the card, and they go back if the 
 they left after the payment, two people could pay for the same last unit and one of them would need
 a refund.
 
-A purchase starts as `PENDING`. Each `GET /v1/transactions/:id` asks the gateway how the payment is
+A purchase starts as `PENDING`. Each `GET /api/v1/transactions/:id` asks the gateway how the payment is
 going, so the client only has to repeat it every few seconds until the status changes:
 
 | What the gateway says          | Status                          | Units             |
@@ -105,13 +105,13 @@ After a failed payment, trying again is a new attempt and needs a new key.
 ## Security
 
 - **Security headers:** Nest adds them to every response, errors included. The API only sends JSON, so
-  its content security policy blocks everything. Only `/docs` has a more relaxed one, to load
+  its content security policy blocks everything. Only `/api/docs` has a more relaxed one, to load
   Scalar.
 - **CORS:** only the websites in `CORS_ALLOWED_ORIGINS` can call the API from a browser. It's a list
   of origins separated by commas, without a path or a final slash, and the API doesn't start if one
   of them is wrong. By default it allows `http://localhost:5173`, so set it when you deploy.
 - **Limits:** each IP can make 10 purchases per minute, and 100 requests per minute to each of the
-  other endpoints. Only `/health` has no limit. After that the API responds 429, and `Retry-After`
+  other endpoints. Only `/api/health` has no limit. After that the API responds 429, and `Retry-After`
   says how many seconds to wait. A purchase has 10 units at most. The counters are in memory, so with
   several instances each one has its own.
 - **Proxies:** behind a load balancer or a CDN, set `TRUSTED_PROXIES` to how many there are. Otherwise

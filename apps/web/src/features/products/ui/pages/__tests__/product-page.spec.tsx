@@ -47,7 +47,7 @@ describe("ProductPage", () => {
   });
 
   it("shows that the product is loading", async () => {
-    fakeApi([], { [`/v1${SHOES_PAGE}`]: () => new Promise(() => {}) });
+    fakeApi([], { [`/api/v1${SHOES_PAGE}`]: () => new Promise(() => {}) });
     renderApp(SHOES_PAGE);
 
     expect(await screen.findByRole("status", { name: "Loading product" })).toBeVisible();
@@ -186,7 +186,7 @@ describe("ProductPage", () => {
         .fn()
         .mockReturnValueOnce(failWith(503))
         .mockImplementation(() => Response.json({ data: shoes }));
-      fakeApi([shoes], { [`/v1${SHOES_PAGE}`]: getProduct });
+      fakeApi([shoes], { [`/api/v1${SHOES_PAGE}`]: getProduct });
       const user = renderApp(SHOES_PAGE);
 
       await user.click(await screen.findByRole("button", { name: "Try again" }));
@@ -207,7 +207,8 @@ describe("ProductPage", () => {
         currency: "COP",
       };
       fakeApi([shoes], {
-        "/v1/checkout/summary": () => (isDown ? failWith(503) : Response.json({ data: summary })),
+        "/api/v1/checkout/summary": () =>
+          isDown ? failWith(503) : Response.json({ data: summary }),
       });
       const user = renderApp(SHOES_PAGE);
 
@@ -259,7 +260,7 @@ describe("ProductPage", () => {
     });
 
     it("hides when the other products can't load", async () => {
-      fakeApi([shoes], { "/v1/products": () => failWith(503) });
+      fakeApi([shoes], { "/api/v1/products": () => failWith(503) });
       renderApp(SHOES_PAGE);
 
       // The total arrives after the list, so by then the section would be there.

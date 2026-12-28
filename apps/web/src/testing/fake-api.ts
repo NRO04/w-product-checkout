@@ -11,17 +11,17 @@ const DELIVERY_FEE_IN_CENTS = 990_000;
  * Replaces `fetch` with an API that only exists in the test.
  *
  * @param products - The ones that the API has.
- * @param overrides - Handlers by path, like `/v1/products`, for the cases that must be different.
+ * @param overrides - Handlers by path, like `/api/v1/products`, for the cases that must be different.
  * @author Nicolas Rengifo
  */
 export function fakeApi(products: Product[], overrides: Record<string, Handler> = {}) {
   const handlers: Record<string, Handler> = {
-    "/v1/products": () =>
+    "/api/v1/products": () =>
       Response.json({ data: products, meta: { pagination: { total: products.length } } }),
-    "/v1/checkout/summary": (query) => summaryOf(products, query),
+    "/api/v1/checkout/summary": (query) => summaryOf(products, query),
     ...Object.fromEntries(
       products.map((product) => [
-        `/v1/products/${product.id}`,
+        `/api/v1/products/${product.id}`,
         () => Response.json({ data: product }),
       ]),
     ),

@@ -38,7 +38,7 @@ describe("API docs", () => {
     setUpHttp(app);
     await app.init();
 
-    const response = await request(app.getHttpServer()).get("/docs-json").expect(200);
+    const response = await request(app.getHttpServer()).get("/api/docs-json").expect(200);
     document = response.body;
   });
 
@@ -48,31 +48,31 @@ describe("API docs", () => {
   });
 
   it.each([
-    { method: "get", path: "/health", statuses: ["200"] },
-    { method: "get", path: "/v1/products", statuses: ["200", "400", "429", "500", "503"] },
+    { method: "get", path: "/api/health", statuses: ["200"] },
+    { method: "get", path: "/api/v1/products", statuses: ["200", "400", "429", "500", "503"] },
     {
       method: "get",
-      path: "/v1/products/{id}",
+      path: "/api/v1/products/{id}",
       statuses: ["200", "400", "404", "429", "500", "503"],
     },
     {
       method: "get",
-      path: "/v1/checkout/summary",
+      path: "/api/v1/checkout/summary",
       statuses: ["200", "400", "404", "409", "429", "500", "503"],
     },
     {
       method: "post",
-      path: "/v1/transactions",
+      path: "/api/v1/transactions",
       statuses: ["200", "201", "400", "404", "409", "422", "429", "500", "503"],
     },
     {
       method: "get",
-      path: "/v1/transactions/{id}",
+      path: "/api/v1/transactions/{id}",
       statuses: ["200", "400", "404", "429", "500", "503"],
     },
     {
       method: "get",
-      path: "/v1/transactions/{id}/delivery",
+      path: "/api/v1/transactions/{id}/delivery",
       statuses: ["200", "400", "404", "429", "500", "503"],
     },
   ] as const)("documents $method $path", ({ method, path, statuses }) => {
@@ -89,7 +89,7 @@ describe("API docs", () => {
   });
 
   it("takes the body of a purchase from its validation, and asks for the idempotency key", () => {
-    const { requestBody, parameters } = document.paths["/v1/transactions"]?.post ?? {};
+    const { requestBody, parameters } = document.paths["/api/v1/transactions"]?.post ?? {};
 
     expect(requestBody).toHaveProperty(
       ["content", "application/json", "schema", "required"],
@@ -113,8 +113,8 @@ describe("API docs", () => {
   });
 
   it("lets only the page load a script, and only the exact version of Scalar", async () => {
-    const page = await request(app.getHttpServer()).get("/docs").expect(200);
-    const health = await request(app.getHttpServer()).get("/health").expect(200);
+    const page = await request(app.getHttpServer()).get("/api/docs").expect(200);
+    const health = await request(app.getHttpServer()).get("/api/health").expect(200);
     const script = /<script src="([^"]+)" integrity="sha384-[^"]+"/.exec(page.text)?.[1];
 
     expect(page.type).toBe("text/html");

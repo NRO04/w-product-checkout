@@ -2,7 +2,7 @@ import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 
-const PATH = "docs";
+const PATH = "api/docs";
 const TITLE = "Product checkout API";
 
 // The integrity is the hash of this exact version.
@@ -57,7 +57,7 @@ To buy something:
 `;
 
 /**
- * Serves the documentation of the API in `/docs`, and its OpenAPI document in `/docs-json`.
+ * Serves the documentation of the API in `/api/docs`, and its OpenAPI document in `/api/docs-json`.
  *
  * @author Nicolas Rengifo
  */

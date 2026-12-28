@@ -5,7 +5,7 @@ import { requestId } from "./request-id.middleware";
 import { secureApp } from "./secure-app";
 
 /**
- * Sets up everything that isn't in a module: the request id, the security, the version of the URLs
+ * Sets up everything that isn't in a module: the request id, the security, the URLs
  * and the documentation.
  *
  * @param app - Application that hasn't started yet.
@@ -14,6 +14,8 @@ import { secureApp } from "./secure-app";
 export function setUpHttp(app: INestApplication): void {
   app.use(requestId);
   secureApp(app);
+  // The web app can be in the same address, so everything of the API starts the same way.
+  app.setGlobalPrefix("api");
   app.enableVersioning(apiVersioning);
   setUpApiDocs(app);
 }

@@ -47,7 +47,7 @@ export class StoreStack extends Stack {
     const { url } = new HttpsEndpoint(this, "Endpoint", { vpc, server });
 
     new CfnOutput(this, "StoreUrl", { value: url });
-    new CfnOutput(this, "ApiDocsUrl", { value: `${url}/docs` });
+    new CfnOutput(this, "ApiDocsUrl", { value: `${url}/api/docs` });
     new CfnOutput(this, "ServerId", { value: server.instance.instanceId });
   }
 }
