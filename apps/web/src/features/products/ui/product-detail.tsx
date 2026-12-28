@@ -10,6 +10,7 @@ interface ProductDetailProps {
   quantity: number;
   maxQuantity: number;
   onQuantityChange: (quantity: number) => void;
+  onPay: () => void;
   /** What the purchase costs. It isn't shown when the product is sold out. */
   totals: ReactNode;
 }
@@ -19,6 +20,7 @@ export function ProductDetail({
   quantity,
   maxQuantity,
   onQuantityChange,
+  onPay,
   totals,
 }: ProductDetailProps) {
   const { name, description, priceInCents, imageUrls, stock } = product;
@@ -58,6 +60,7 @@ export function ProductDetail({
         <button
           type="button"
           disabled={isSoldOut}
+          onClick={onPay}
           className={`${primaryButton} w-full gap-2.5 disabled:cursor-default disabled:bg-line disabled:text-muted`}
         >
           {isSoldOut ? (
