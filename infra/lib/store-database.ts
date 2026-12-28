@@ -49,5 +49,5 @@ export class StoreDatabase extends Construct {
   }
 }
 
-/** Everything that isn't a letter or a number. */
-const URL_CHARACTERS = " !\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
+/** The ones that a URL would need to escape. AWS needs at least one symbol, so `-._~` stay. */
+const URL_CHARACTERS = " !\"#$%&'()*+,/:;<=>?@[\\]^`{|}";

@@ -11,6 +11,12 @@ const webEnv = pathTo("../../apps/web/.env");
 if (existsSync(webEnv)) loadEnvFile(webEnv);
 
 const { VITE_PAYMENT_GATEWAY_URL, CDK_DEFAULT_ACCOUNT, CDK_DEFAULT_REGION } = process.env;
+// The CDK gets them from the credentials.
+if (!CDK_DEFAULT_ACCOUNT || !CDK_DEFAULT_REGION) {
+  throw new Error(
+    "No AWS account or region. Choose a profile that has them: export AWS_PROFILE=<name>",
+  );
+}
 if (!VITE_PAYMENT_GATEWAY_URL) throw new Error("Fill VITE_PAYMENT_GATEWAY_URL in apps/web/.env");
 
 new StoreStack(new App(), "Ritmo", {

@@ -9,7 +9,8 @@ out/
 *.tsbuildinfo
 .vite/
 
-# CDK (cdk.context.json is versioned on purpose: it pins AWS lookups)
+# CDK (cdk.context.json has the number of the AWS account)
+cdk.context.json
 cdk.out/
 .cdk.staging/
 

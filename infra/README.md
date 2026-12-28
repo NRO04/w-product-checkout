@@ -30,8 +30,8 @@ flowchart LR
 
 ## Deploy it
 
-You need AWS credentials in your terminal, and `apps/api/.env` and `apps/web/.env` with the sandbox
-keys. From the repository root:
+You need AWS credentials in your terminal, like `export AWS_PROFILE=<name>`, and the sandbox keys in
+`apps/api/.env` and `apps/web/.env`. From the repository root:
 
 ```bash
 pnpm install

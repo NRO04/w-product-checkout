@@ -8,7 +8,7 @@
     "build:web": "VITE_API_URL= pnpm --filter web build",
     "build:api": "pnpm --filter api build && rm -rf build/api && pnpm --filter api deploy --legacy --prod --config.node-linker=hoisted \"$PWD/build/api\" && rm -rf ../apps/api/infra",
     "secrets": "tsx scripts/save-secrets.ts",
-    "bootstrap:aws": "cdk bootstrap",
+    "bootstrap:aws": "pnpm build && cdk bootstrap",
     "diff": "pnpm build && cdk diff",
     "deploy:aws": "pnpm build && cdk deploy",
     "destroy:aws": "cdk destroy",
