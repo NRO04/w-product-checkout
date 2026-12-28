@@ -1,4 +1,6 @@
+import type { StoreDependencies } from "#/app/store";
 import { api } from "#/shared/api/api";
+import type { Acceptance } from "../domain/payment-gateway";
 import {
   type CheckoutSummary,
   type CheckoutSummaryResponse,
@@ -20,7 +22,19 @@ const checkoutApi = api.injectEndpoints({
       rawResponseSchema: checkoutSummaryResponseSchema,
       transformResponse: ({ data }: CheckoutSummaryResponse) => data,
     }),
+    getAcceptance: build.query<Acceptance, void>({
+      queryFn: async (_arg, { extra }) => {
+        const { paymentGateway } = extra as StoreDependencies;
+        const acceptance = await paymentGateway.getAcceptance();
+
+        return acceptance.ok
+          ? { data: acceptance.value }
+          : { error: { status: "CUSTOM_ERROR", error: acceptance.error } };
+      },
+      // The tokens expire, so each visit to the summary asks for new ones.
+      keepUnusedDataFor: 0,
+    }),
   }),
 });
 
-export const { useGetCheckoutSummaryQuery } = checkoutApi;
+export const { useGetAcceptanceQuery, useGetCheckoutSummaryQuery } = checkoutApi;
