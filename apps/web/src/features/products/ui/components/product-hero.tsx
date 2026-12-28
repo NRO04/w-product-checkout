@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { formatCop } from "#/shared/lib/money";
 import { primaryButton } from "#/shared/ui/primary-button";
-import type { Product } from "../api/product.schema";
+import type { Product } from "../../api/product.schema";
 
 interface ProductHeroProps {
   product: Product;

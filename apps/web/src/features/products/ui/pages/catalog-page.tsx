@@ -1,9 +1,9 @@
 import { SiteHeader } from "#/shared/ui/site-header";
-import { useListProductsQuery } from "../api/products.api";
-import { CatalogError } from "./catalog-error";
-import { CatalogSkeleton } from "./catalog-skeleton";
-import { ProductGrid } from "./product-grid";
-import { ProductHero } from "./product-hero";
+import { useListProductsQuery } from "../../api/products.api";
+import { CatalogError } from "../components/catalog-error";
+import { CatalogSkeleton } from "../components/catalog-skeleton";
+import { ProductGrid } from "../components/product-grid";
+import { ProductHero } from "../components/product-hero";
 
 const FEATURED_SKU = "SHOE-ROAD";
 

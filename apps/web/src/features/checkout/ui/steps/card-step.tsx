@@ -1,14 +1,13 @@
-import { type SubmitEvent, useEffect, useRef, useState } from "react";
-import { useAppDispatch } from "#/app/hooks";
+import { type SubmitEvent, useState } from "react";
 import { focusFirstError } from "#/shared/lib/focus-first-error";
 import { primaryButton } from "#/shared/ui/primary-button";
 import { SelectField } from "#/shared/ui/select-field";
 import { TextField } from "#/shared/ui/text-field";
-import { saveCard } from "../application/save-card";
-import { type CardForm, formatCvc, formatExpiry, getCardErrors } from "../domain/card";
-import type { TokenizeCardError } from "../domain/payment-gateway";
-import { CardNumberField } from "./card-number-field";
-import type { CheckoutStepProps } from "./checkout-modal";
+import { type CardForm, formatCvc, formatExpiry, getCardErrors } from "../../domain/card";
+import type { TokenizeCardError } from "../../domain/payment-gateway";
+import { CardNumberField } from "../components/card-number-field";
+import { useSaveCard } from "../hooks/use-save-card";
+import type { CheckoutStepProps } from "./checkout-step-props";
 
 const INSTALLMENTS = [1, 3, 6, 12, 24, 36];
 
@@ -23,52 +22,23 @@ export function CardStep({ onNext }: CheckoutStepProps) {
   const [submitted, setSubmitted] = useState(false);
   const [card, setCard] = useState(EMPTY_CARD);
   const [installments, setInstallments] = useState(1);
-  const [isSaving, setIsSaving] = useState(false);
-  const [gatewayError, setGatewayError] = useState<TokenizeCardError>();
-  const dispatch = useAppDispatch();
-  const isClosed = useRef(false);
-
-  useEffect(() => {
-    isClosed.current = false;
-
-    return () => {
-      isClosed.current = true;
-    };
-  }, []);
-
+  const { save, isSaving, error: gatewayError } = useSaveCard(onNext);
   const errors = getCardErrors(card);
   const shownErrors = submitted ? errors : {};
 
   const change = (field: keyof CardForm, value: string) =>
     setCard((current) => ({ ...current, [field]: value }));
 
-  const submit = async (event: SubmitEvent<HTMLFormElement>) => {
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSubmitted(true);
 
-    if (Object.keys(errors).length > 0) {
-      focusFirstError(event.currentTarget, errors);
-      return;
-    }
-
-    setGatewayError(undefined);
-    setIsSaving(true);
-    const result = await dispatch(saveCard(card, installments));
-    // The user closed the checkout while waiting, so it must not open again.
-    if (isClosed.current) return;
-
-    setIsSaving(false);
-
-    if (result.ok) onNext();
-    else setGatewayError(result.error);
+    if (Object.keys(errors).length === 0) void save(card, installments);
+    else focusFirstError(event.currentTarget, errors);
   };
 
   return (
-    <form
-      noValidate
-      className="flex flex-1 flex-col justify-between gap-8"
-      onSubmit={(event) => void submit(event)}
-    >
+    <form noValidate className="flex flex-1 flex-col justify-between gap-8" onSubmit={submit}>
       <div className="flex flex-col gap-4">
         <CardNumberField
           value={card.number}

@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { createStore } from "#/app/store";
+import { sessionCheckoutStorage } from "#/features/checkout/infrastructure/session-checkout-storage";
 import { getRouter } from "#/router";
 import { API_URL } from "./fake-api";
 import { buildPaymentGateway } from "./fake-payment-gateway";
@@ -18,8 +19,14 @@ import { buildPaymentGateway } from "./fake-payment-gateway";
 export function renderApp(path: string, paymentGateway = buildPaymentGateway()) {
   window.history.replaceState(null, "", path);
 
+  const store = createStore({
+    apiUrl: API_URL,
+    checkoutStorage: sessionCheckoutStorage,
+    paymentGateway,
+  });
+
   render(
-    <Provider store={createStore({ apiUrl: API_URL, paymentGateway })}>
+    <Provider store={store}>
       <RouterProvider router={getRouter()} />
     </Provider>,
   );

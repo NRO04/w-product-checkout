@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { formatCop } from "#/shared/lib/money";
-import type { Product } from "../api/product.schema";
+import type { Product } from "../../api/product.schema";
 import { getStockLabel } from "./stock-label";
 
 interface ProductCardProps {

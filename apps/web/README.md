@@ -19,6 +19,25 @@ The app opens on `http://localhost:5173`, the origin that the API allows by defa
 Each file in `src/routes` is a page, and `__root.tsx` wraps all of them. TanStack Router generates
 `src/routeTree.gen.ts` from those files when the app runs or builds.
 
+## Folders
+
+Each feature is in `src/features`, and its `ui` folder says what each file is:
+
+- `pages`: what a route shows.
+- `steps`: the steps of the checkout, inside its modal.
+- `components`: pieces of a page or a step.
+- `hooks`: behavior without markup.
+
+`checkout` also has the layers of a hexagonal architecture, because it's the only feature with rules
+of its own:
+
+- `domain`: pure rules, like which cards are valid, and the port of the payment gateway.
+- `application`: the state of the checkout, its use cases and the port of its storage.
+- `infrastructure`: the adapters, for the payment gateway and `sessionStorage`.
+
+`api` has the requests to our own API, with RTK Query. `src/app/store.ts` receives the adapters, and
+`src/main.tsx` creates them. `src/shared` doesn't know any feature.
+
 ## Build it
 
 ```bash
