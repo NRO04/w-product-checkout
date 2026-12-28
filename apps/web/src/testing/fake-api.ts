@@ -1,6 +1,6 @@
 import type { Product } from "#/features/products/api/product.schema";
 
-type Handler = (query: URLSearchParams) => Response | Promise<Response>;
+type Handler = (query: URLSearchParams, request: Request) => Response | Promise<Response>;
 
 export const API_URL = "http://api.test";
 
@@ -28,12 +28,15 @@ export function fakeApi(products: Product[], overrides: Record<string, Handler> 
     ...overrides,
   };
 
-  jest.spyOn(globalThis, "fetch").mockImplementation(async (input: RequestInfo | URL) => {
-    const { origin, pathname, searchParams } = new URL((input as Request).url);
-    const handler = origin === API_URL ? handlers[pathname] : undefined;
+  jest
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      const { origin, pathname, searchParams } = new URL(request.url);
+      const handler = origin === API_URL ? handlers[pathname] : undefined;
 
-    return handler ? handler(searchParams) : failWith(404);
-  });
+      return handler ? handler(searchParams, request) : failWith(404);
+    });
 }
 
 export function failWith(status: number): Response {

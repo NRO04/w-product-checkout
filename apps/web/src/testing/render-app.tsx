@@ -3,6 +3,7 @@ import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { createStore } from "#/app/store";
+import { createHttpOrderService } from "#/features/checkout/infrastructure/http-order-service";
 import { sessionCheckoutStorage } from "#/features/checkout/infrastructure/session-checkout-storage";
 import { getRouter } from "#/router";
 import { API_URL } from "./fake-api";
@@ -22,6 +23,7 @@ export function renderApp(path: string, paymentGateway = buildPaymentGateway()) 
   const store = createStore({
     apiUrl: API_URL,
     checkoutStorage: sessionCheckoutStorage,
+    orderService: createHttpOrderService(API_URL),
     paymentGateway,
   });
 

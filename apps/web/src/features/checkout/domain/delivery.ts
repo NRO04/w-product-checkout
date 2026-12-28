@@ -51,8 +51,18 @@ export function getDeliveryErrors(form: DeliveryForm): DeliveryErrors {
   );
 }
 
+/**
+ * Prepares the delivery for the API.
+ *
+ * @returns `undefined` if the user still has something to correct.
+ * @author Nicolas Rengifo
+ */
+export function getDeliveryDetails(form: DeliveryForm): DeliveryDetails | undefined {
+  return deliverySchema.safeParse(form).data;
+}
+
 export function isDeliveryComplete(form: DeliveryForm): boolean {
-  return deliverySchema.safeParse(form).success;
+  return getDeliveryDetails(form) !== undefined;
 }
 
 export function formatPhone(value: string): string {

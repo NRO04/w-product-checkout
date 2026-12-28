@@ -43,6 +43,10 @@ function ProductRoute() {
           resetScroll: false,
         })
       }
+      onPaid={(transactionId) =>
+        // It takes the place of the summary, so going back doesn't open an order that was paid.
+        navigate({ to: "/transactions/$transactionId", params: { transactionId }, replace: true })
+      }
     />
   );
 }

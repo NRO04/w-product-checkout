@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { formatCop } from "#/shared/lib/money";
-import type { SavedCard } from "../../application/checkout.slice";
+import type { SavedCard } from "../../domain/card";
 import type { CardBrand } from "../../domain/card";
 import type { DeliveryForm } from "../../domain/delivery";
 import type { Purchase } from "../../domain/purchase";
