@@ -25,6 +25,7 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
 /** Each feature adds its own endpoints with `injectEndpoints`. */
 export const api = createApi({
   baseQuery,
+  tagTypes: ["Product"],
   endpoints: () => ({}),
   catchSchemaFailure: ({ schemaName }) => ({
     status: "CUSTOM_ERROR" as const,
