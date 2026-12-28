@@ -7,6 +7,7 @@ import { HttpExceptionFilter } from "../../../../shared/http/exception.filter";
 import { err, ok } from "../../../../shared/result";
 import { GetCheckoutSummaryUseCase } from "../../../application/get-checkout-summary.use-case";
 import { InsufficientStockError } from "../../../domain/insufficient-stock.error";
+import { QuantityNotAllowedError } from "../../../domain/quantity-not-allowed.error";
 import { CheckoutController } from "../checkout.controller";
 
 const productId = "0199c0de-0000-7000-8000-000000000001";
@@ -58,6 +59,7 @@ describe("CheckoutController", () => {
   it.each([
     { error: new ProductNotFoundError(productId), status: 404, code: "PRODUCT_NOT_FOUND" },
     { error: new InsufficientStockError(productId), status: 409, code: "INSUFFICIENT_STOCK" },
+    { error: new QuantityNotAllowedError(11), status: 400, code: "QUANTITY_NOT_ALLOWED" },
   ])("responds $status for $code", async ({ error, status, code }) => {
     execute.mockResolvedValue(err(error));
 
