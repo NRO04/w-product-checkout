@@ -9,6 +9,11 @@
   "main": "index.js",
   "scripts": {
     "prepare": "husky",
+    "db:up": "docker compose up -d --wait",
+    "db:setup": "pnpm --filter api db:migrate && pnpm --filter api db:seed",
+    "dev": "pnpm --parallel --filter api --filter web dev",
+    "test": "pnpm -r test",
+    "test:cov": "pnpm -r test:cov",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt",

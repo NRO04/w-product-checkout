@@ -4,14 +4,14 @@ Backend of the product checkout, built with NestJS and TypeScript.
 
 ## Run it
 
-You need PostgreSQL 18 or later, because it generates the UUIDv7 ids. Copy `.env.example` to `.env`
-and fill in the database URL and the sandbox keys of the payment gateway. Then, from the
-repository root:
+You need PostgreSQL 18 or later, because it generates the UUIDv7 ids. The
+`compose.yaml` of the repository starts one, and `.env.example` already points to it. Copy that file to
+`.env` and fill in the sandbox keys of the payment gateway. Then, from the repository root:
 
 ```bash
 pnpm install
-pnpm --filter api exec drizzle-kit migrate   # creates the tables
-pnpm --filter api db:seed                    # adds the products
+pnpm db:up      # PostgreSQL in Docker
+pnpm db:setup   # creates the tables and adds the products
 pnpm --filter api start:dev
 ```
 
