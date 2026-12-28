@@ -1,7 +1,7 @@
 import { createEnv } from "@t3-oss/env-core";
 import { z } from "zod";
 
-export const env = createEnv({
+const env = createEnv({
   clientPrefix: "VITE_",
   client: {
     VITE_API_URL: z.url(),
@@ -12,3 +12,12 @@ export const env = createEnv({
   runtimeEnv: import.meta.env,
   emptyStringAsUndefined: true,
 });
+
+/** What changes between environments. The app doesn't start if a variable is missing or not valid. */
+export const appConfig = {
+  apiUrl: env.VITE_API_URL,
+  paymentGateway: {
+    url: env.VITE_PAYMENT_GATEWAY_URL,
+    publicKey: env.VITE_PAYMENT_GATEWAY_PUBLIC_KEY,
+  },
+};

@@ -2,19 +2,16 @@ import ReactDOM from "react-dom/client";
 import { Provider } from "react-redux";
 import { RouterProvider } from "@tanstack/react-router";
 import { createStore } from "./app/store";
-import { env } from "./env";
+import { appConfig } from "./config/app.config";
 import { createHttpPaymentGateway } from "./features/checkout/infrastructure/http-payment-gateway";
 import { sessionCheckoutStorage } from "./features/checkout/infrastructure/session-checkout-storage";
 import { getRouter } from "./router";
 
 const router = getRouter();
 const store = createStore({
-  apiUrl: env.VITE_API_URL,
+  apiUrl: appConfig.apiUrl,
   checkoutStorage: sessionCheckoutStorage,
-  paymentGateway: createHttpPaymentGateway({
-    url: env.VITE_PAYMENT_GATEWAY_URL,
-    publicKey: env.VITE_PAYMENT_GATEWAY_PUBLIC_KEY,
-  }),
+  paymentGateway: createHttpPaymentGateway(appConfig.paymentGateway),
 });
 
 const rootElement = document.getElementById("app")!;
