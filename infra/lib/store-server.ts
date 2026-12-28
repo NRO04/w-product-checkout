@@ -184,7 +184,7 @@ function getStartCommands({
     // Without waiting, because the loop below does it.
     "systemctl enable --now --no-block api",
 
-    `curl -fsS --retry 60 --retry-delay 3 --retry-all-errors -o /dev/null http://localhost/v1/products`,
+    `curl -fsS --retry 60 --retry-delay 3 --retry-all-errors -o /dev/null http://localhost/api/v1/products`,
     "curl -fsS -o /dev/null http://localhost/",
   ];
 }

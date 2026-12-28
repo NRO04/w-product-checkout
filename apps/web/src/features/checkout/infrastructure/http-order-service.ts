@@ -24,7 +24,7 @@ export function createHttpOrderService(apiUrl: string): OrderService {
   return {
     async place(order, idempotencyKey) {
       try {
-        const response = await fetch(`${apiUrl}/v1/transactions`, {
+        const response = await fetch(`${apiUrl}/api/v1/transactions`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
           body: JSON.stringify(toRequestBody(order)),

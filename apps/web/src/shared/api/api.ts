@@ -19,7 +19,7 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
 ) => {
   const { apiUrl } = api.extra as ApiDependencies;
 
-  return fetchBaseQuery({ baseUrl: `${apiUrl}/v1` })(args, api, extraOptions);
+  return fetchBaseQuery({ baseUrl: `${apiUrl}/api/v1` })(args, api, extraOptions);
 };
 
 /** Each feature adds its own endpoints with `injectEndpoints`. */

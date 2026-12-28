@@ -15,7 +15,7 @@ function fakeTransaction(...statuses: TransactionStatus[]) {
     const status = statuses.length > 1 ? statuses.shift() : statuses[0];
     return Response.json({ data: buildTransaction({ status }) });
   });
-  fakeApi([shoes], { [`/v1${PAGE}`]: answer });
+  fakeApi([shoes], { [`/api/v1${PAGE}`]: answer });
 
   return answer;
 }
@@ -84,7 +84,7 @@ describe("TransactionPage", () => {
     jest.useFakeTimers();
     let requests = 0;
     fakeApi([shoes], {
-      [`/v1${PAGE}`]: () => {
+      [`/api/v1${PAGE}`]: () => {
         requests += 1;
         if (requests === 2) return failWith(503);
         return Response.json({
@@ -105,7 +105,8 @@ describe("TransactionPage", () => {
   it("lets the user try again when the order doesn't load", async () => {
     let isDown = true;
     fakeApi([shoes], {
-      [`/v1${PAGE}`]: () => (isDown ? failWith(503) : Response.json({ data: buildTransaction() })),
+      [`/api/v1${PAGE}`]: () =>
+        isDown ? failWith(503) : Response.json({ data: buildTransaction() }),
     });
     const user = renderApp(PAGE);
     expect(await screen.findByRole("heading", { name: "We can't load your order" })).toBeVisible();

@@ -63,7 +63,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/health"
+            "url": "{{baseUrl}}/api/health"
           }
         },
         {
@@ -83,7 +83,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/v1/products?limit=20&offset=0"
+            "url": "{{baseUrl}}/api/v1/products?limit=20&offset=0"
           }
         },
         {
@@ -91,7 +91,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/v1/products/{{productId}}"
+            "url": "{{baseUrl}}/api/v1/products/{{productId}}"
           }
         },
         {
@@ -99,7 +99,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/v1/checkout/summary?productId={{productId}}&quantity=1"
+            "url": "{{baseUrl}}/api/v1/checkout/summary?productId={{productId}}&quantity=1"
           }
         }
       ]
@@ -203,7 +203,7 @@
                 "value": "{{idempotencyKey}}"
               }
             ],
-            "url": "{{baseUrl}}/v1/transactions",
+            "url": "{{baseUrl}}/api/v1/transactions",
             "description": "Send it again without changing anything to see that it responds 200 with the same transaction and doesn't charge twice. If you change the quantity and keep the key, it responds 422.",
             "body": {
               "mode": "raw",
@@ -216,7 +216,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/v1/transactions/{{transactionId}}",
+            "url": "{{baseUrl}}/api/v1/transactions/{{transactionId}}",
             "description": "Send it every few seconds until it stops being PENDING."
           }
         },
@@ -225,7 +225,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/v1/transactions/{{transactionId}}/delivery",
+            "url": "{{baseUrl}}/api/v1/transactions/{{transactionId}}/delivery",
             "description": "Send it when the transaction stops being PENDING. It's CONFIRMED if the payment was approved, or CANCELLED if it failed."
           }
         }

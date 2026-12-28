@@ -8,7 +8,7 @@ flowchart LR
     endpoint -- VPC link --> nginx
     subgraph vpc [VPC]
         subgraph server [EC2]
-            nginx[nginx: web app] -- "/v1, /docs, /health" --> api[API]
+            nginx[nginx: web app] -- "/api" --> api[API]
         end
         subgraph isolated [Subnets without internet]
             db[(RDS: PostgreSQL 18)]

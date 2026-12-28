@@ -72,7 +72,7 @@ describe("CatalogPage", () => {
   });
 
   it("shows that the products are loading", async () => {
-    fakeApi([], { "/v1/products": () => new Promise(() => {}) });
+    fakeApi([], { "/api/v1/products": () => new Promise(() => {}) });
     renderApp("/");
 
     expect(await screen.findByRole("status", { name: "Loading products" })).toBeVisible();
@@ -85,7 +85,7 @@ describe("CatalogPage", () => {
       .mockImplementation(() =>
         Response.json({ data: [shoes, jacket], meta: { pagination: { total: 2 } } }),
       );
-    fakeApi([], { "/v1/products": listProducts });
+    fakeApi([], { "/api/v1/products": listProducts });
     const user = renderApp("/");
 
     expect(await screen.findByRole("alert")).toHaveTextContent("We can't load the store right now");
@@ -96,7 +96,7 @@ describe("CatalogPage", () => {
 
   it("shows the error when the API sends something unexpected", async () => {
     fakeApi([], {
-      "/v1/products": () =>
+      "/api/v1/products": () =>
         Response.json({
           data: [{ ...shoes, priceInCents: "free" }],
           meta: { pagination: { total: 1 } },

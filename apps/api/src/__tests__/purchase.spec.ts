@@ -95,19 +95,19 @@ describe("Purchase", () => {
 
   const buy = (idempotencyKey: string = randomUUID(), changes: object = {}) =>
     request(app.getHttpServer())
-      .post("/v1/transactions")
+      .post("/api/v1/transactions")
       .set("Idempotency-Key", idempotencyKey)
       .send({ ...purchase, ...changes });
 
   const getStock = async () => {
-    const response = await request(app.getHttpServer()).get(`/v1/products/${PRODUCT_ID}`);
+    const response = await request(app.getHttpServer()).get(`/api/v1/products/${PRODUCT_ID}`);
 
     return response.body.data.stock;
   };
 
   const getDeliveryStatus = async (transactionId: string) => {
     const response = await request(app.getHttpServer()).get(
-      `/v1/transactions/${transactionId}/delivery`,
+      `/api/v1/transactions/${transactionId}/delivery`,
     );
 
     return response.body.data.status;
@@ -125,7 +125,9 @@ describe("Purchase", () => {
     await expect(getStock()).resolves.toBe(3);
 
     gatewayResponds(status);
-    const finished = await request(app.getHttpServer()).get(`/v1/transactions/${id}`).expect(200);
+    const finished = await request(app.getHttpServer())
+      .get(`/api/v1/transactions/${id}`)
+      .expect(200);
 
     expect(finished.body.data).toMatchObject({ id, status });
     await expect(getDeliveryStatus(id)).resolves.toBe(delivery);
@@ -190,7 +192,9 @@ describe("Purchase", () => {
       .where(eq(transactionsTable.id, id));
 
     fetchMock.mockImplementation(async () => Response.json({ data: payments }));
-    const finished = await request(app.getHttpServer()).get(`/v1/transactions/${id}`).expect(200);
+    const finished = await request(app.getHttpServer())
+      .get(`/api/v1/transactions/${id}`)
+      .expect(200);
 
     expect(finished.body.data).toMatchObject({ id, status: expected.status });
     await expect(getDeliveryStatus(id)).resolves.toBe(expected.delivery);
@@ -217,8 +221,8 @@ describe("Purchase", () => {
   it("limits the purchases more than the rest of the requests", async () => {
     gatewayResponds("PENDING");
     const purchased = await buy().expect(201);
-    const products = await request(app.getHttpServer()).get("/v1/products").expect(200);
-    const health = await request(app.getHttpServer()).get("/health").expect(200);
+    const products = await request(app.getHttpServer()).get("/api/v1/products").expect(200);
+    const health = await request(app.getHttpServer()).get("/api/health").expect(200);
 
     expect(purchased.headers["x-ratelimit-limit"]).toBe("10");
     expect(products.headers["x-ratelimit-limit"]).toBe("100");
@@ -237,7 +241,7 @@ describe("Purchase", () => {
 
   it("gives an id to a request that can't be read", async () => {
     const response = await request(app.getHttpServer())
-      .post("/v1/transactions")
+      .post("/api/v1/transactions")
       .set("Content-Type", "application/json")
       .send("{")
       .expect(400);
